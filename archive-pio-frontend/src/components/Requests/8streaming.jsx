@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './8streaming.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function StreamingRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function StreamingRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for live video streaming',
     requestType: '', // Zoom, Youtube Live, Facebook Live
 
@@ -81,6 +83,7 @@ export default function StreamingRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.video, files.image, files.audio],
@@ -99,7 +102,7 @@ export default function StreamingRequest() {
     <div className="st-request-page">
       <div className="st-container">
         <div className="st-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="st-header">
             <div className="st-header-avatar-wrapper">
@@ -133,6 +136,17 @@ export default function StreamingRequest() {
               <div className="st-form-group">
                 <label>Email Address:</label>
                 <input type="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+              <div className="st-form-group">
+                <label>Barangay / Location:</label>
+                <div className="st-select-wrapper">
+                  <select name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="st-form-group">
                 <label>Service Category:</label>
@@ -210,13 +224,13 @@ export default function StreamingRequest() {
           {currentStep === 3 && (
             /* STEP 3: ATTACHMENTS (Base sa screenshot 2) */
             <form onSubmit={handleSubmitAll} className="st-request-form">
-              
+
               <div className="st-form-group">
                 <label>Insert Video(if any):</label>
                 <input type="file" accept="video/*" ref={videoInputRef} onChange={(e) => handleFileChange(e, 'video')} style={{ display: 'none' }} />
                 <div className="st-upload-dropzone" onClick={() => videoInputRef.current.click()}>
                   <div className="st-upload-icon-box st-video-icon"></div>
-                  <span className="st-upload-main-text">click to upload video<br/><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="st-upload-main-text">click to upload video<br /><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.video && <div className="st-file-selected-badge">✓ {files.video.name}</div>}
                 </div>
               </div>
@@ -226,7 +240,7 @@ export default function StreamingRequest() {
                 <input type="file" accept="image/*" ref={imageInputRef} onChange={(e) => handleFileChange(e, 'image')} style={{ display: 'none' }} />
                 <div className="st-upload-dropzone" onClick={() => imageInputRef.current.click()}>
                   <div className="st-upload-icon-box st-image-icon"></div>
-                  <span className="st-upload-main-text">click to upload image<br/><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="st-upload-main-text">click to upload image<br /><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.image && <div className="st-file-selected-badge">✓ {files.image.name}</div>}
                 </div>
               </div>
@@ -236,7 +250,7 @@ export default function StreamingRequest() {
                 <input type="file" accept="audio/*" ref={audioInputRef} onChange={(e) => handleFileChange(e, 'audio')} style={{ display: 'none' }} />
                 <div className="st-upload-dropzone" onClick={() => audioInputRef.current.click()}>
                   <div className="st-upload-icon-box st-audio-icon"></div>
-                  <span className="st-upload-main-text">click to upload audio<br/><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="st-upload-main-text">click to upload audio<br /><span className="st-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.audio && <div className="st-file-selected-badge">✓ {files.audio.name}</div>}
                 </div>
               </div>
@@ -253,7 +267,7 @@ export default function StreamingRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         <div className="st-back-services-link">
           <span onClick={() => navigate('/services')}>← Back to Services</span>

@@ -2,6 +2,7 @@ from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db.models import Count
+from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
 from .models import (Requester, Status, Platform, Request,
@@ -112,7 +113,13 @@ class RequestViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        instance = serializer.save()
+        status_obj = serializer.validated_data.get('status')
+        if not status_obj:
+            status_obj = Status.objects.filter(status_name__iexact='pending').first()
+            if not status_obj:
+                status_obj = Status.objects.create(status_name='pending')
+
+        instance = serializer.save(status=status_obj)
         if self.request.user.is_authenticated:
             log_action(self.request.user, 'CREATE REQUEST',
                        f'Submitted request #{instance.request_id}: {instance.get_request_type_display()}')
@@ -161,6 +168,28 @@ class RequestViewSet(viewsets.ModelViewSet):
             })
 
         return Response(formatted_stats)
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def monthly_summary(self, request):
+        """
+        Returns monthly request totals by status.
+        """
+        stats = Request.objects.annotate(month=TruncMonth('submitted_at')).values(
+            'month', 'status__status_name'
+        ).annotate(total=Count('request_id')).order_by('month')
+
+        month_map = {}
+        for entry in stats:
+            month_key = entry['month'].strftime('%Y-%m') if entry['month'] else 'Unknown'
+            status_name = (entry['status__status_name'] or 'Pending').capitalize()
+            if month_key not in month_map:
+                month_map[month_key] = {'month': month_key, 'approved': 0, 'pending': 0, 'rejected': 0}
+            if status_name.lower() in month_map[month_key]:
+                month_map[month_key][status_name.lower()] = entry['total']
+
+        sorted_months = sorted(month_map.keys())
+        result = [month_map[key] for key in sorted_months]
+        return Response(result)
 
     @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
     def export_excel(self, request):

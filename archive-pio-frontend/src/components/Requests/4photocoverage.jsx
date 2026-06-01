@@ -3,6 +3,7 @@ import { useNavigate as useReactNavigate } from 'react-router-dom';
 import './4photocoverage.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function PhotoCoverageRequest() {
   const navigate = useReactNavigate();
@@ -15,6 +16,7 @@ export default function PhotoCoverageRequest() {
     // Step 1: Request Information (Tinanggal ang requestType base sa image_8b88af.png)
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Photo Coverage',
 
     // Step 2: Request Details (Tugma sa image_3e1ad5.png)
@@ -23,9 +25,9 @@ export default function PhotoCoverageRequest() {
     timeStart: '',
     timeEnd: '',
     event: '',
-    eventType: '',       
-    venue: '',           
-    venueSetup: '',      
+    eventType: '',
+    venue: '',
+    venueSetup: '',
     details: '',
     includeImageLayout: '' // 'YES' o 'NO'
   });
@@ -77,6 +79,7 @@ export default function PhotoCoverageRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [selectedImage],
@@ -94,9 +97,9 @@ export default function PhotoCoverageRequest() {
   return (
     <div className="pc-request-page">
       <div className="pc-container">
-        
+
         <div className="pc-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="pc-header">
             <div className="header-avatar-wrapper">
@@ -119,7 +122,7 @@ export default function PhotoCoverageRequest() {
           </div>
 
           {/* --- KONDISYONAL NA MGA FIELD NG FORM --- */}
-          
+
           {currentStep === 1 && (
             /* --- STEP 1: REQUEST INFORMATION (Tugma sa image_8b88af.png) --- */
             <form onSubmit={handleNextStep} className="pc-request-form">
@@ -131,6 +134,18 @@ export default function PhotoCoverageRequest() {
               <div className="form-group">
                 <label htmlFor="email">Email Address:</label>
                 <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -219,20 +234,20 @@ export default function PhotoCoverageRequest() {
                 <label>Include Image Layout:</label>
                 <div className="checkboxes-row">
                   <div className="checkbox-item">
-                    <input 
-                      type="checkbox" 
-                      id="layoutYes" 
-                      checked={formData.includeImageLayout === 'YES'} 
-                      onChange={() => handleCheckboxChange('YES')} 
+                    <input
+                      type="checkbox"
+                      id="layoutYes"
+                      checked={formData.includeImageLayout === 'YES'}
+                      onChange={() => handleCheckboxChange('YES')}
                     />
                     <label htmlFor="layoutYes">YES</label>
                   </div>
                   <div className="checkbox-item">
-                    <input 
-                      type="checkbox" 
-                      id="layoutNo" 
-                      checked={formData.includeImageLayout === 'NO'} 
-                      onChange={() => handleCheckboxChange('NO')} 
+                    <input
+                      type="checkbox"
+                      id="layoutNo"
+                      checked={formData.includeImageLayout === 'NO'}
+                      onChange={() => handleCheckboxChange('NO')}
                     />
                     <label htmlFor="layoutNo">NO</label>
                   </div>
@@ -272,7 +287,7 @@ export default function PhotoCoverageRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         <div className="back-services-link">
           <span onClick={() => navigate('/services')}>← Back to Services</span>

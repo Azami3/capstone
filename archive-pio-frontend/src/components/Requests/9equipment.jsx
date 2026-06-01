@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './9equipment.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function EquipmentRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function EquipmentRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Equipment Maintenance and Repair',
     requestType: '', // Maintenance, Repair
 
@@ -74,6 +76,7 @@ export default function EquipmentRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.video, files.image, files.audio],
@@ -92,7 +95,7 @@ export default function EquipmentRequest() {
     <div className="eq-request-page">
       <div className="eq-container">
         <div className="eq-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="eq-header">
             <div className="eq-header-avatar-wrapper">
@@ -126,6 +129,17 @@ export default function EquipmentRequest() {
               <div className="eq-form-group">
                 <label>Email Address:</label>
                 <input type="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+              <div className="eq-form-group">
+                <label>Barangay / Location:</label>
+                <div className="eq-select-wrapper">
+                  <select name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="eq-form-group">
                 <label>Service Category:</label>
@@ -180,13 +194,13 @@ export default function EquipmentRequest() {
           {currentStep === 3 && (
             /* STEP 3: ATTACHMENTS */
             <form onSubmit={handleSubmitAll} className="eq-request-form">
-              
+
               <div className="eq-form-group">
                 <label>Insert Video(if any):</label>
                 <input type="file" accept="video/*" ref={videoInputRef} onChange={(e) => handleFileChange(e, 'video')} style={{ display: 'none' }} />
                 <div className="eq-upload-dropzone" onClick={() => videoInputRef.current.click()}>
                   <div className="eq-upload-icon-box eq-video-icon"></div>
-                  <span className="eq-upload-main-text">click to upload video<br/><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="eq-upload-main-text">click to upload video<br /><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.video && <div className="eq-file-selected-badge">✓ {files.video.name}</div>}
                 </div>
               </div>
@@ -196,7 +210,7 @@ export default function EquipmentRequest() {
                 <input type="file" accept="image/*" ref={imageInputRef} onChange={(e) => handleFileChange(e, 'image')} style={{ display: 'none' }} />
                 <div className="eq-upload-dropzone" onClick={() => imageInputRef.current.click()}>
                   <div className="eq-upload-icon-box eq-image-icon"></div>
-                  <span className="eq-upload-main-text">click to upload image<br/><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="eq-upload-main-text">click to upload image<br /><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.image && <div className="eq-file-selected-badge">✓ {files.image.name}</div>}
                 </div>
               </div>
@@ -206,7 +220,7 @@ export default function EquipmentRequest() {
                 <input type="file" accept="audio/*" ref={audioInputRef} onChange={(e) => handleFileChange(e, 'audio')} style={{ display: 'none' }} />
                 <div className="eq-upload-dropzone" onClick={() => audioInputRef.current.click()}>
                   <div className="eq-upload-icon-box eq-audio-icon"></div>
-                  <span className="eq-upload-main-text">click to upload audio<br/><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
+                  <span className="eq-upload-main-text">click to upload audio<br /><span className="eq-upload-sub-text">(MP4, WebM, MOV)</span></span>
                   {files.audio && <div className="eq-file-selected-badge">✓ {files.audio.name}</div>}
                 </div>
               </div>
@@ -223,7 +237,7 @@ export default function EquipmentRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         <div className="eq-back-services-link">
           <span onClick={() => navigate('/services')}>← Back to Services</span>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './7radioprogram.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function RadioProgramRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function RadioProgramRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: '7. Request radio program',
     selectRequestType: '',
 
@@ -55,6 +57,7 @@ export default function RadioProgramRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [],
@@ -130,6 +133,24 @@ export default function RadioProgramRequest() {
                   onChange={handleChange}
                   required
                 />
+              </div>
+
+              <div className="rp-form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="rp-select-wrapper">
+                  <select
+                    id="barangay"
+                    name="barangay"
+                    value={formData.barangay}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="rp-form-group">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './5videocoverage.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function VideoCoverageRequest() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export default function VideoCoverageRequest() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Video Coverage',
     mediaType: '',
     dateOfEvent: '',
@@ -28,7 +30,7 @@ export default function VideoCoverageRequest() {
   });
 
   // Ginawang tatlo ang state para sa magkakaibang klase ng attachments (image_3ff832.png)
-  const [files, setFiles] = useState({ 
+  const [files, setFiles] = useState({
     video: null,
     image: null,
     audio: null
@@ -82,6 +84,7 @@ export default function VideoCoverageRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.video, files.image, files.audio],
@@ -100,7 +103,7 @@ export default function VideoCoverageRequest() {
     <div className="vc-request-page">
       <div className="vc-container">
         <div className="vc-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="vc-header">
             <div className="header-avatar-wrapper">
@@ -121,7 +124,7 @@ export default function VideoCoverageRequest() {
               Attachments
             </div>
           </div>
-          
+
           {/* STEP 1: REQUEST INFORMATION */}
           {currentStep === 1 && (
             <form onSubmit={handleNextStep} className="vc-request-form">
@@ -132,6 +135,17 @@ export default function VideoCoverageRequest() {
               <div className="form-group">
                 <label htmlFor="email">Email Address:</label>
                 <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="form-group">
                 <label htmlFor="serviceCategory">Service Category:</label>
@@ -225,7 +239,7 @@ export default function VideoCoverageRequest() {
           {/* STEP 3: ATTACHMENTS (Binago base sa image_3ff832.png) */}
           {currentStep === 3 && (
             <form onSubmit={handleSubmitAll} className="vc-request-form">
-              
+
               {/* Dropzone 1: Insert Video */}
               <div className="form-group">
                 <label>Insert Video(if any):</label>
@@ -274,7 +288,7 @@ export default function VideoCoverageRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         {/* BACK TO SERVICES LINK */}
         <div className="back-services-link">

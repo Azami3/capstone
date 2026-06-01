@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './2imagelayout.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function ImageLayoutRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function ImageLayoutRequest() {
     // Step 1
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Image Layout or Editing',
     requestType: '',
 
@@ -88,6 +90,7 @@ export default function ImageLayoutRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.includedImage, files.logoCopy],
@@ -105,9 +108,9 @@ export default function ImageLayoutRequest() {
   return (
     <div className="im-request-page">
       <div className="im-container">
-        
+
         <div className="im-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="im-header">
             <div className="header-avatar-wrapper">
@@ -139,6 +142,17 @@ export default function ImageLayoutRequest() {
               <div className="form-group">
                 <label htmlFor="email">Email Address:</label>
                 <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="form-group">
                 <label htmlFor="serviceCategory">Service Category:</label>
@@ -208,7 +222,7 @@ export default function ImageLayoutRequest() {
           {currentStep === 3 && (
             /* --- STEP 3: ANG BAGONG ATTACHMENT STRUCTURE BASE SA SCREENSHOT --- */
             <form onSubmit={handleSubmitAll} className="im-request-form">
-              
+
               {/* Image Type Dropdown */}
               <div className="form-group">
                 <label htmlFor="imageType">Image Type:</label>
@@ -235,11 +249,11 @@ export default function ImageLayoutRequest() {
                 <div className="material-size-row">
                   <div className="size-field-box">
                     <span>Width</span>
-                    <input 
-                      type="text" 
-                      name="materialWidth" 
-                      value={formData.materialWidth} 
-                      onChange={handleChange} 
+                    <input
+                      type="text"
+                      name="materialWidth"
+                      value={formData.materialWidth}
+                      onChange={handleChange}
                       placeholder="e.g. 4ft"
                       required
                     />
@@ -247,11 +261,11 @@ export default function ImageLayoutRequest() {
                   <span className="size-separator">x</span>
                   <div className="size-field-box">
                     <span>Height</span>
-                    <input 
-                      type="text" 
-                      name="materialHeight" 
-                      value={formData.materialHeight} 
-                      onChange={handleChange} 
+                    <input
+                      type="text"
+                      name="materialHeight"
+                      value={formData.materialHeight}
+                      onChange={handleChange}
                       placeholder="e.g. 6ft"
                       required
                     />
@@ -262,8 +276,8 @@ export default function ImageLayoutRequest() {
               {/* Upload Card 1: Insert Image Assets */}
               <div className="form-group">
                 <label>Insert image/s to be included if any (preferably high resolution):</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   accept="image/*"
                   ref={includedImageInputRef}
                   onChange={(e) => handleFileChange(e, 'includedImage')}
@@ -280,8 +294,8 @@ export default function ImageLayoutRequest() {
               {/* Upload Card 2: Logo Copy Attachments */}
               <div className="form-group">
                 <label>Soft copy of logo/s to be included if any (preferably high resolution):</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   accept="image/*"
                   ref={logoCopyInputRef}
                   onChange={(e) => handleFileChange(e, 'logoCopy')}
@@ -299,7 +313,7 @@ export default function ImageLayoutRequest() {
               <div className="form-group">
                 <label>Include Printing request(if required):</label>
                 <div className="printing-options-wrapper">
-                  
+
                   <div className="checkbox-item-block" onClick={() => handlePrintingCheck('YES')}>
                     <span className="checkbox-label-text">YES</span>
                     <div className={`custom-square-box ${formData.includePrinting === 'YES' ? 'checked' : ''}`}></div>
@@ -327,7 +341,7 @@ export default function ImageLayoutRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         <div className="back-services-link">
           <span onClick={() => navigate('/services')}>← Back to Services</span>

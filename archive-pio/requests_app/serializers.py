@@ -29,10 +29,22 @@ class RequestSerializer(serializers.ModelSerializer):
     request_type_display = serializers.CharField(
         source='get_request_type_display', read_only=True
     )
+    requester_name = serializers.SerializerMethodField(read_only=True)
+    status_name = serializers.CharField(source='status.status_name', read_only=True)
+    requester_barangay_display = serializers.CharField(
+        source='requester.get_barangay_display', read_only=True
+    )
 
     class Meta:
         model = Request
         fields = '__all__'
+
+    def get_requester_name(self, obj):
+        if obj.requester and obj.requester.contact_person:
+            return obj.requester.contact_person
+        if obj.requester and obj.requester.agency_name:
+            return obj.requester.agency_name
+        return obj.requester.email if obj.requester else None
 
 
 class ApprovalSerializer(serializers.ModelSerializer):

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './10leave.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function LeaveRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function LeaveRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Application for leave of absence',
 
     // Step 2: Application Details
@@ -69,6 +71,7 @@ export default function LeaveRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.document, files.image],
@@ -145,6 +148,22 @@ export default function LeaveRequest() {
                   onChange={handleChange}
                   required
                 />
+              </div>
+              <div className="le-form-group">
+                <label>Barangay / Location:</label>
+                <div className="le-select-wrapper">
+                  <select
+                    name="barangay"
+                    value={formData.barangay}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="le-form-group">
                 <label>Service Category:</label>

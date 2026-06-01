@@ -9,6 +9,8 @@ import Home from './components/Home';
 import About from './components/About';
 import Services from './components/Services';
 import Contact from './components/Contact';
+import AdminLogin from './components/AdminLogin';
+import AdminDashboard from './components/AdminDashboard';
 
 // MGA REQUEST COMPONENTS MULA SA REQUESTS FOLDER
 import SocialMediaRequest from './components/Requests/1socialmedia';
@@ -93,6 +95,10 @@ export default function App() {
 
           {/* CONTACT PAGE */}
           <Route path="/contact" element={<Contact />} />
+
+          {/* ADMIN LOGIN / DASHBOARD */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
 
           {/* Fallback route para sa mga maling URL */}
           <Route path="*" element={<Home />} />

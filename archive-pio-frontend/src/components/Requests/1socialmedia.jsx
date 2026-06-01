@@ -2,11 +2,12 @@ import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './1socialmedia.css';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 import logo from '../../assets/gmc-logo.png'; // Siguraduhing tama ang relative path mo
 
 export default function SocialMediaRequest() {
   const navigate = useNavigate();
-  
+
   // Tagapamahala kung aling step ang kasalukuyang nakabukas (1, 2, o 3)
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -17,6 +18,7 @@ export default function SocialMediaRequest() {
     // Step 1
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Social Media Announcements',
     requestType: '',
 
@@ -84,6 +86,7 @@ export default function SocialMediaRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.video, files.image, files.audio],
@@ -101,10 +104,10 @@ export default function SocialMediaRequest() {
   return (
     <div className="sm-request-page">
       <div className="sm-container">
-        
+
         {/* MAIN CONTENT BOX */}
         <div className="sm-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="sm-header">
             <div className="header-avatar-wrapper">
@@ -127,7 +130,7 @@ export default function SocialMediaRequest() {
           </div>
 
           {/* --- KONDISYONAL NA PAGPAPALIT NG MGA FORM BAHAGI --- */}
-          
+
           {currentStep === 1 && (
             /* --- STEP 1: REQUEST INFORMATION FORM --- */
             <form onSubmit={handleNextStep} className="sm-request-form">
@@ -153,6 +156,26 @@ export default function SocialMediaRequest() {
                   onChange={handleChange}
                   required
                 />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select
+                    id="barangay"
+                    name="barangay"
+                    value={formData.barangay}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -283,12 +306,12 @@ export default function SocialMediaRequest() {
           {currentStep === 3 && (
             /* --- STEP 3: ATTACHMENTS FORM --- */
             <form onSubmit={handleSubmitAll} className="sm-request-form">
-              
+
               {/* VIDEO UPLOAD BOX */}
               <div className="form-group">
                 <label>Insert Video(if any):</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   accept="video/mp4,video/webm,video/quicktime"
                   ref={videoInputRef}
                   onChange={(e) => handleFileChange(e, 'video')}
@@ -305,8 +328,8 @@ export default function SocialMediaRequest() {
               {/* IMAGE UPLOAD BOX */}
               <div className="form-group">
                 <label>Insert image(if any):</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   accept="image/*"
                   ref={imageInputRef}
                   onChange={(e) => handleFileChange(e, 'image')}
@@ -323,8 +346,8 @@ export default function SocialMediaRequest() {
               {/* AUDIO UPLOAD BOX */}
               <div className="form-group">
                 <label>Insert audio(if any):</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   accept="audio/mp3,audio/wav,audio/mpeg"
                   ref={audioInputRef}
                   onChange={(e) => handleFileChange(e, 'audio')}

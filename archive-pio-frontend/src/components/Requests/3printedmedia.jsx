@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './3printedmedia.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function PrintedMediaRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function PrintedMediaRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Printed Media or Publications',
     requestType: '',
 
@@ -66,6 +68,7 @@ export default function PrintedMediaRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [],
@@ -83,10 +86,10 @@ export default function PrintedMediaRequest() {
   return (
     <div className="pm-request-page">
       <div className="pm-container">
-        
+
         {/* MAIN CONTENT BOX */}
         <div className="pm-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="pm-header">
             <div className="header-avatar-wrapper">
@@ -109,7 +112,7 @@ export default function PrintedMediaRequest() {
           </div>
 
           {/* --- KONDISYONAL NA MGA FIELD NG FORM --- */}
-          
+
           {currentStep === 1 && (
             /* --- STEP 1: REQUEST INFORMATION --- */
             <form onSubmit={handleNextStep} className="pm-request-form">
@@ -121,6 +124,18 @@ export default function PrintedMediaRequest() {
               <div className="form-group">
                 <label htmlFor="email">Email Address:</label>
                 <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -195,7 +210,7 @@ export default function PrintedMediaRequest() {
           {currentStep === 3 && (
             /* --- STEP 3: ATTACHMENTS (BAGONG LAYOUT) --- */
             <form onSubmit={handleSubmitAll} className="pm-request-form">
-              
+
               <div className="form-group">
                 <label htmlFor="imageType">Image Type:</label>
                 <div className="select-wrapper">

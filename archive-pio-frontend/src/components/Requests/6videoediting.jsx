@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './6videoediting.css';
 import logo from '../../assets/gmc-logo.png';
 import { submitRequest } from '../../services/api';
+import { BARANGAY_OPTIONS } from '../../services/barangays';
 
 export default function VideoEditingRequest() {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ export default function VideoEditingRequest() {
     // Step 1: Request Information
     name: '',
     email: '',
+    barangay: '',
     serviceCategory: 'Request for Video Editing',
 
     // Step 2: Request Details (Binago base sa iyong UI wireframe)
@@ -28,7 +30,7 @@ export default function VideoEditingRequest() {
 
   // Step 3: Attachments
   const [files, setFiles] = useState({ rawFootage: null, images: null, audio: null });
-  
+
   const rawInputRef = useRef(null);
   const imageInputRef = useRef(null);
   const audioInputRef = useRef(null);
@@ -68,6 +70,7 @@ export default function VideoEditingRequest() {
       await submitRequest({
         name: formData.name,
         email: formData.email,
+        barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
         files: [files.rawFootage, files.images, files.audio],
@@ -85,9 +88,9 @@ export default function VideoEditingRequest() {
   return (
     <div className="ve-request-page">
       <div className="ve-container">
-        
+
         <div className="ve-main-box">
-          
+
           {/* HEADER SECTION */}
           <div className="ve-header">
             <div className="header-avatar-wrapper">
@@ -110,7 +113,7 @@ export default function VideoEditingRequest() {
           </div>
 
           {/* --- FORMS --- */}
-          
+
           {currentStep === 1 && (
             /* STEP 1: REQUEST INFORMATION */
             <form onSubmit={handleNextStep} className="ve-request-form">
@@ -122,6 +125,18 @@ export default function VideoEditingRequest() {
               <div className="form-group">
                 <label htmlFor="email">Email Address:</label>
                 <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="barangay">Barangay / Location:</label>
+                <div className="select-wrapper">
+                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
+                    <option value=""></option>
+                    {BARANGAY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="form-group">
@@ -186,7 +201,7 @@ export default function VideoEditingRequest() {
           {currentStep === 3 && (
             /* STEP 3: ATTACHMENTS */
             <form onSubmit={handleSubmitAll} className="ve-request-form">
-              
+
               <div className="form-group">
                 <label>Insert Video (if any):</label>
                 <input type="file" accept="video/*" ref={rawInputRef} onChange={(e) => handleFileChange(e, 'rawFootage')} style={{ display: 'none' }} />
@@ -232,7 +247,7 @@ export default function VideoEditingRequest() {
             </form>
           )}
 
-        </div> 
+        </div>
 
         <div className="back-services-link">
           <span onClick={() => navigate('/services')}>← Back to Services</span>
