@@ -86,7 +86,15 @@ api.interceptors.response.use(
 
 // ─── Request Type Map ─────────────────────────────────────────────────────────
 // Maps each form's service category to the backend's request_type key
+const publicApi = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
 export default api;
+export { publicApi };
 
 export const REQUEST_TYPE_MAP = {
   'Request for Social Media Announcements': 'social_media',
@@ -125,7 +133,7 @@ export async function submitRequest({ name, email, barangay, serviceCategory, de
   }
 
   // ── Step 1: Create the Requester profile ────────────────────────────────────
-  const requesterRes = await api.post('/requesters/', {
+  const requesterRes = await publicApi.post('/requesters/', {
     agency_name: name,
     contact_person: name,
     contact_number: 'N/A',   // Forms currently don't collect phone number
@@ -135,7 +143,7 @@ export async function submitRequest({ name, email, barangay, serviceCategory, de
   const requester = requesterRes.data;
 
   // ── Step 2: Create the Request linked to the Requester ─────────────────────
-  const requestRes = await api.post('/requests/', {
+  const requestRes = await publicApi.post('/requests/', {
     requester: requester.requester_id,
     request_type: requestType,
     details: details,
@@ -150,7 +158,7 @@ export async function submitRequest({ name, email, barangay, serviceCategory, de
     formData.append('file_name', file.name);
     formData.append('file_path', file);
 
-    await api.post('/attachments/', formData, {
+    await publicApi.post('/attachments/', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
   }

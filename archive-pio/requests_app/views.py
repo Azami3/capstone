@@ -29,8 +29,18 @@ class RequesterViewSet(viewsets.ModelViewSet):
     queryset = Requester.objects.all()
     serializer_class = RequesterSerializer
 
+    def initialize_request(self, request, *args, **kwargs):
+        if getattr(self, 'action', None) is None and request.method == 'POST':
+            self.action = 'create'
+        return super().initialize_request(request, *args, **kwargs)
+
+    def get_authenticators(self):
+        if getattr(self, 'action', None) == 'create':
+            return []
+        return super().get_authenticators()
+
     def get_permissions(self):
-        if self.action == 'create':
+        if getattr(self, 'action', None) == 'create':
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated()]
 
@@ -79,8 +89,18 @@ class RequestViewSet(viewsets.ModelViewSet):
     queryset = Request.objects.all()
     serializer_class = RequestSerializer
 
+    def initialize_request(self, request, *args, **kwargs):
+        if getattr(self, 'action', None) is None and request.method == 'POST':
+            self.action = 'create'
+        return super().initialize_request(request, *args, **kwargs)
+
+    def get_authenticators(self):
+        if getattr(self, 'action', None) == 'create':
+            return []
+        return super().get_authenticators()
+
     def get_permissions(self):
-        if self.action == 'create':
+        if getattr(self, 'action', None) == 'create':
             return [permissions.AllowAny()]
         return [IsOwnerOrStaff()]
 
@@ -336,6 +356,13 @@ class ApprovalViewSet(viewsets.ModelViewSet):
         log_action(self.request.user, 'CREATE APPROVAL',
                    f'Approval #{instance.approval_id}: {instance.approval_status}')
 
+        if instance.approval_status in ('approved', 'rejected'):
+            status_obj = Status.objects.filter(status_name__iexact=instance.approval_status).first()
+            if not status_obj:
+                status_obj = Status.objects.create(status_name=instance.approval_status)
+            instance.request.status = status_obj
+            instance.request.save(update_fields=['status'])
+
         # Find the citizen user who submitted the request (match by requester email)
         requester_email = instance.request.requester.email
         citizen = User.objects.filter(email=requester_email).first()
@@ -361,12 +388,11 @@ class ApprovalViewSet(viewsets.ModelViewSet):
             )
             notification_type = 'general'
 
-        # Notify the citizen if found, otherwise notify the approver as fallback
-        notify_user = citizen if citizen else self.request.user
         send_notification(
-            user=notify_user,
+            user=citizen,
             message=message,
-            notification_type=notification_type
+            notification_type=notification_type,
+            recipient_email=requester_email
         )
 
     def perform_update(self, serializer):
@@ -379,8 +405,18 @@ class AttachmentViewSet(viewsets.ModelViewSet):
     queryset = Attachment.objects.all()
     serializer_class = AttachmentSerializer
 
+    def initialize_request(self, request, *args, **kwargs):
+        if getattr(self, 'action', None) is None and request.method == 'POST':
+            self.action = 'create'
+        return super().initialize_request(request, *args, **kwargs)
+
+    def get_authenticators(self):
+        if getattr(self, 'action', None) == 'create':
+            return []
+        return super().get_authenticators()
+
     def get_permissions(self):
-        if self.action == 'create':
+        if getattr(self, 'action', None) == 'create':
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated()]
 

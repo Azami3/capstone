@@ -11,6 +11,7 @@ export default function AdminDashboard() {
     const [requests, setRequests] = useState([]);
     const [analytics, setAnalytics] = useState([]);
     const [logs, setLogs] = useState([]);
+    const [attachments, setAttachments] = useState([]);
     const [statusOptions, setStatusOptions] = useState({});
     const [detailId, setDetailId] = useState(null);
     const [statistics, setStatistics] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
@@ -19,6 +20,8 @@ export default function AdminDashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [reportMessage, setReportMessage] = useState('');
+    const [approvalModal, setApprovalModal] = useState({ show: false, requestId: null, type: null });
+    const [approvalRemarks, setApprovalRemarks] = useState('');
 
     useEffect(() => {
         if (token) {
@@ -37,7 +40,7 @@ export default function AdminDashboard() {
         setLoading(true);
         setError('');
         try {
-            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes] = await Promise.all([
+            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes] = await Promise.all([
                 api.get('/requests/?page_size=10&ordering=-submitted_at'),
                 api.get('/requests/?page_size=1&status=pending'),
                 api.get('/requests/?page_size=1&status=approved'),
@@ -47,6 +50,7 @@ export default function AdminDashboard() {
                 api.get('/requests/monthly_summary/'),
                 api.get('/dashboard/stats/'),
                 api.get('/activity-logs/?page_size=10'),
+                api.get('/attachments/?page_size=100&ordering=-attachment_id'),
             ]);
 
             setRequests(requestRes.data.results);
@@ -56,6 +60,9 @@ export default function AdminDashboard() {
                 approved: approvedRes.data.count,
                 rejected: rejectedRes.data.count,
             });
+            setAttachments(Array.isArray(attachmentRes.data)
+                ? attachmentRes.data
+                : attachmentRes.data?.results || []);
 
             const statusMap = {};
             // Support both paginated and non-paginated responses
@@ -70,6 +77,9 @@ export default function AdminDashboard() {
             setMonthlyOverview(monthlyRes.data);
             setGeoData(dashboardRes.data.geo_data || []);
             setLogs(logsRes.data.results);
+            setAttachments(Array.isArray(attachmentRes.data)
+                ? attachmentRes.data
+                : attachmentRes.data?.results || []);
         } catch (err) {
             if (err.response?.status === 401) {
                 handleLogout();
@@ -84,18 +94,31 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleChangeRequestStatus = async (requestId, statusKey) => {
-        const statusId = statusOptions[statusKey];
-        if (!statusId) {
-            setError('Status options are not available.');
-            return;
-        }
+    const handleApproveRequest = (requestId) => {
+        setApprovalModal({ show: true, requestId, type: 'approve' });
+        setApprovalRemarks('');
+    };
 
+    const handleRejectRequest = (requestId) => {
+        setApprovalModal({ show: true, requestId, type: 'reject' });
+        setApprovalRemarks('');
+    };
+
+    const handleSubmitApproval = async () => {
+        const { requestId, type } = approvalModal;
         try {
-            await api.patch(`/requests/${requestId}/`, { status: statusId });
+            await api.post('/approvals/', {
+                request: requestId,
+                approval_status: type === 'approve' ? 'approved' : 'rejected',
+                remarks: approvalRemarks || '',
+            });
+            setReportMessage(`Request ${type === 'approve' ? 'approved' : 'rejected'} successfully!`);
+            setApprovalModal({ show: false, requestId: null, type: null });
+            setApprovalRemarks('');
             fetchDashboardData();
         } catch (err) {
-            setError('Could not update request status.');
+            const errMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setError(`Could not ${type} request: ${errMsg}`);
         }
     };
 
@@ -181,13 +204,13 @@ export default function AdminDashboard() {
                                     {((item.status_name || item.status?.status_name || 'pending').toLowerCase() === 'pending') ? (
                                         <>
                                             <button
-                                                onClick={() => handleChangeRequestStatus(item.request_id, 'approved')}
+                                                onClick={() => handleApproveRequest(item.request_id)}
                                                 style={actionButtonStyle}
                                             >
                                                 Approve
                                             </button>
                                             <button
-                                                onClick={() => handleChangeRequestStatus(item.request_id, 'rejected')}
+                                                onClick={() => handleRejectRequest(item.request_id)}
                                                 style={{ ...actionButtonStyle, background: '#e54b4b' }}
                                             >
                                                 Reject
@@ -245,6 +268,11 @@ export default function AdminDashboard() {
             startAngle = endAngle;
             return { ...slice, path };
         });
+    };
+
+    const isImageUrl = (url) => {
+        if (!url || typeof url !== 'string') return false;
+        return /\.(jpe?g|png|gif|webp|svg)$/i.test(url.split('?')[0]);
     };
 
     const getRequestGeoBounds = (points) => {
@@ -374,6 +402,53 @@ export default function AdminDashboard() {
                             </div>
                         ) : (
                             <p>No monthly overview data available yet.</p>
+                        )}
+                    </div>
+
+                    <div style={panelStyle}>
+                        <h3>Media Gallery</h3>
+                        {attachments.length ? (
+                            <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                                {attachments.map((item) => (
+                                    <a
+                                        key={item.attachment_id}
+                                        href={item.file_path}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={{
+                                            display: 'block',
+                                            textDecoration: 'none',
+                                            color: 'inherit',
+                                            borderRadius: '16px',
+                                            overflow: 'hidden',
+                                            border: '1px solid #dfe7f0',
+                                            background: '#fff',
+                                            boxShadow: '0 10px 20px rgba(15, 23, 42, 0.06)',
+                                        }}
+                                    >
+                                        <div style={{ width: '100%', minHeight: '180px', background: '#f7faff', display: 'grid', placeItems: 'center' }}>
+                                            {isImageUrl(item.file_path) ? (
+                                                <img
+                                                    src={item.file_path}
+                                                    alt={item.file_name}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                />
+                                            ) : (
+                                                <div style={{ textAlign: 'center', padding: '2rem', color: '#334155' }}>
+                                                    <div style={{ fontSize: '1.5rem', fontWeight: '700' }}>FILE</div>
+                                                    <div style={{ marginTop: '0.5rem', fontSize: '0.95rem' }}>Open to preview</div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div style={{ padding: '1rem' }}>
+                                            <div style={{ fontWeight: '700', marginBottom: '0.4rem' }}>{item.file_name}</div>
+                                            <div style={{ color: '#64748b', fontSize: '0.9rem' }}>Request #{item.request}</div>
+                                        </div>
+                                    </a>
+                                ))}
+                            </div>
+                        ) : (
+                            <p>No media attachments have been added yet.</p>
                         )}
                     </div>
 
@@ -691,6 +766,53 @@ export default function AdminDashboard() {
                 </main>
             </div>
             {detailId && <RequestDetailModal requestId={detailId} onClose={() => setDetailId(null)} />}
+
+            {approvalModal.show && (
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }}>
+                    <div style={{ width: '500px', background: '#fff', borderRadius: '12px', padding: '1.5rem', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+                        <h2 style={{ margin: 0, marginBottom: '1rem' }}>
+                            {approvalModal.type === 'approve' ? 'Approve Request' : 'Reject Request'}
+                        </h2>
+                        <div style={{ marginBottom: '1.5rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '600' }}>
+                                Remarks (optional):
+                            </label>
+                            <textarea
+                                value={approvalRemarks}
+                                onChange={(e) => setApprovalRemarks(e.target.value)}
+                                placeholder="Add any remarks or reason for this decision..."
+                                style={{
+                                    width: '100%',
+                                    minHeight: '100px',
+                                    padding: '0.75rem',
+                                    borderRadius: '8px',
+                                    border: '1px solid #e0e0e0',
+                                    fontFamily: 'inherit',
+                                    fontSize: '14px',
+                                    boxSizing: 'border-box',
+                                }}
+                            />
+                        </div>
+                        <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                            <button
+                                onClick={() => setApprovalModal({ show: false, requestId: null, type: null })}
+                                style={{ ...buttonStyle, backgroundColor: '#ccc', color: '#000', border: '1px solid #999' }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSubmitApproval}
+                                style={{
+                                    ...buttonStyle,
+                                    backgroundColor: approvalModal.type === 'approve' ? '#28a745' : '#e54b4b',
+                                }}
+                            >
+                                {approvalModal.type === 'approve' ? 'Approve' : 'Reject'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
