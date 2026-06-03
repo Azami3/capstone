@@ -6,13 +6,16 @@ import fb from '../assets/fb-home.png';
 import email from '../assets/email-home.png';
 import phone from '../assets/phone-home.png';
 import home_img from '../assets/Home-img.png';
+import home_video from '../assets/Gumaca Quezon Province Vol. 1(1080P_HD).mp4';
+import pio from '../assets/munisipyo.jpg';
+import municipal from '../assets/municipal.jpg';
 
 export default function Home() {
   const navigate = useNavigate(); // 👈 2. I-initialize ang navigate function
 
   // Functions para sa paglipat ng page
   const handleNavigateToAbout = () => {
-    navigate('/about'); 
+    navigate('/about');
   };
 
 
@@ -69,14 +72,19 @@ export default function Home() {
           <img src={home_img} alt="Home" />
         </div>
 
-        {/* RIGHT (blank or content) */}
-        <div className="home-right">{/* video ilalagay ko dito so huwag ginalaw */}</div>
+        {/* RIGHT: Video content */}
+        <div className="home-right">
+          <video className="home-video" autoPlay muted loop playsInline>
+            <source src={home_video} type="video/mp4" />
+            Your browser does not support the video tag.
+          </video>
+        </div>
       </div>
 
       {/* PUBLIC INFO & MUNICIPAL PROFILE SECTION */}
       <div className="home-info-section">
         <div className="container">
-          
+
           {/* GUMACA PIO ROW */}
           <div className="info-row">
             <div className="info-text">
@@ -84,7 +92,7 @@ export default function Home() {
               <p>Delivering timely and accessible public information through digital innovation and community engagement.</p>
             </div>
             <div className="info-image">
-              <img src={home_img} alt="Gumaca Town Hall" />
+              <img src={pio} alt="Gumaca Public Information Office" />
             </div>
           </div>
 
@@ -95,7 +103,7 @@ export default function Home() {
               <p>"One of the oldest and most progressive municipalities in Quezon Province, serving as a center of trade, religion, and governance."</p>
             </div>
             <div className="info-image">
-              <img src={home_img} alt="Gumaca Town Hall" />
+              <img src={municipal} alt="Gumaca Town Hall" />
             </div>
           </div>
 
@@ -121,12 +129,12 @@ export default function Home() {
               Learn More
             </button>
           </div>
-          
+
           {/* REQUEST SERVICES SECTION */}
           <div className="request-services-section">
             <hr className="services-divider" />
             <h2 className="services-main-title">Request Services</h2>
-            
+
             <div className="services-cards-grid">
               {/* Card 1 - Social Media */}
               <div className="service-card-item">

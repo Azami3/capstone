@@ -13,6 +13,77 @@ if (storedAccessToken) {
   api.defaults.headers.common.Authorization = `Bearer ${storedAccessToken}`;
 }
 
+// ─── Auto-refresh logic for expired access tokens ──────────────────────────
+let isRefreshing = false;
+let refreshSubscribers = [];
+
+function subscribeTokenRefresh(cb) {
+  refreshSubscribers.push(cb);
+}
+
+function onRefreshed(token) {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+}
+
+async function attemptRefresh() {
+  const refresh = localStorage.getItem('adminRefreshToken');
+  if (!refresh) throw new Error('No refresh token available');
+
+  // Use a bare axios instance to avoid interceptor recursion
+  const refreshResp = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh });
+  const newAccess = refreshResp.data?.access;
+  if (!newAccess) throw new Error('Refresh did not return access token');
+  localStorage.setItem('adminAccessToken', newAccess);
+  api.defaults.headers.common.Authorization = `Bearer ${newAccess}`;
+  return newAccess;
+}
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
+    const data = error.response?.data || {};
+
+    // If unauthorized and token expired / not valid, try refresh once
+    const tokenExpired = data?.code === 'token_not_valid' || (data?.detail && String(data.detail).toLowerCase().includes('expired'));
+    if (status === 401 && tokenExpired && !originalRequest._retry) {
+      if (isRefreshing) {
+        // Queue the request until refresh completes
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh((token) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(api(originalRequest));
+          });
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const newToken = await attemptRefresh();
+        onRefreshed(newToken);
+        return api(originalRequest);
+      } catch (err) {
+        // Refresh failed — clear stored tokens and redirect to login
+        localStorage.removeItem('adminAccessToken');
+        localStorage.removeItem('adminRefreshToken');
+        isRefreshing = false;
+        refreshSubscribers = [];
+        // if in browser context, navigate to admin login
+        if (typeof window !== 'undefined') window.location.href = '/admin/login';
+        return Promise.reject(err);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 // ─── Request Type Map ─────────────────────────────────────────────────────────
 // Maps each form's service category to the backend's request_type key
 export default api;

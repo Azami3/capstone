@@ -123,11 +123,19 @@
 /* RIGHT SIDE */
 .home-right {
   flex: 1;
-  background: #e5e5e5;
+  background: #000;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 50px;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+}
+
+.home-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+  display: block;
 }
 
 .home-right h1 {
