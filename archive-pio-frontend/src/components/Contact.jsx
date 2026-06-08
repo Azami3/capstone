@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Contact.css';
-import logo from '../assets/gmc-logo.png';
-import header_about from '../assets/About_header_bg.png';
+import PageHeader from './PageHeader';
+import Footer from './Footer';
+import header_about from '../assets/headerbgg.png';
 
 export default function Contact() {
   const navigate = useNavigate();
-  
+
   // State para sa Send Us a Message form inputs
   const [formData, setFormData] = useState({
     name: '',
@@ -16,7 +17,7 @@ export default function Contact() {
   });
 
   const handleBackToHome = () => {
-    navigate('/'); 
+    navigate('/');
   };
 
   const handleChange = (e) => {
@@ -30,38 +31,25 @@ export default function Contact() {
   const handleSubmit = (e) => {
     e.preventDefault();
     alert(`Thank you, ${formData.name}! Your message has been sent to the Public Information Office.`);
-    setFormData({ name: '', email: '', subject: '', message: '' }); 
+    setFormData({ name: '', email: '', subject: '', message: '' });
   };
 
   return (
     <div className="contact-page">
-      {/* HEADER BANNER */}
-      <div className="contact-header">
-        <img
-          src={header_about}
-          alt="Contact Header Background"
-          className="contact-bg-img"
-        />
-        <div className="contact-overlay-content contact-page-container">
-          <div className="logo-wrapper">
-            <img src={logo} alt="Gumaca Logo" className="header-logo" />
-            <div className="logo-text-contact">
-              <h2>Contact Us</h2>
-              <h4>Get in touch with the Gumaca Public Information Office</h4>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <PageHeader
+        title="Contact Us"
+        subtitle="Get in touch with the Gumaca Public Information Office"
+        backgroundImage={header_about}
+      />
       {/* MAIN CONTENT WRAPPER */}
       <div className="contact-page-wrapper">
-        
+
         {/* UNANG SECTION: CARDS AT FORM LAYOUT */}
         <div className="contact-grid-layout">
-          
+
           {/* KALIWANG BAHAGI: MAIN INFO CARDS */}
           <div className="contact-info-left">
-            
+
             {/* Address Card */}
             <div className="contact-info-card">
               <div className="contact-card-icon-box">
@@ -117,7 +105,7 @@ export default function Contact() {
             <div className="form-box-inside-wrapper">
               <h2>Send Us a Message</h2>
               <p className="form-sub-desc">Have questions or official inquiries? Fill out the form below.</p>
-              
+
               <form onSubmit={handleSubmit} className="actual-embedded-form">
                 <div className="contact-form-group">
                   <label htmlFor="name">Full Name</label>
@@ -182,10 +170,10 @@ export default function Contact() {
         {/* 🔥 IKALAWANG SECTION: EMERGENCY HOTLINE (ITO YUNG BAGONG DAGDAG) */}
         <div className="emergency-hotline-section">
           <h2>Emergency Hotline</h2>
-          
+
           {/* Grid container para sa 3 columns */}
           <div className="hotline-grid">
-            
+
             {/* Card 1 */}
             <div className="hotline-card">
               <div className="contact-card-icon-box">
@@ -270,6 +258,7 @@ export default function Contact() {
         </div>
 
       </div>
+      <Footer />
     </div>
   );
 }

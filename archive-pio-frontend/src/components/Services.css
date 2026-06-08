@@ -86,7 +86,8 @@
 .services-cards-grid {
   display: flex;
   justify-content: center;
-  gap: 35px 30px; /* 35px patayo, 30px pahiga */
+  gap: 35px 30px;
+  /* 35px patayo, 30px pahiga */
   flex-wrap: wrap;
   margin-bottom: 50px;
 }
@@ -109,21 +110,35 @@
 
 /* 🔥 EFFECT KAPAG TINAPATAN NG CURSOR ANG CARD */
 .service-card-item:hover {
-  transform: translateY(-10px); /* Aangat ng 10px pataas */
-  box-shadow: 0 15px 25px rgba(0, 0, 0, 0.15); /* Mas malalim na anino */
+  transform: translateY(-10px);
+  /* Aangat ng 10px pataas */
+  box-shadow: 0 15px 25px rgba(0, 0, 0, 0.15);
+  /* Mas malalim na anino */
 }
 
 /* Puting bahagi sa itaas ng card */
 .service-card-top {
   flex: 1;
   background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.service-card-top img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 /* Pulang bahagi sa ilalim ng card */
 .service-card-bottom {
   background-color: #b11a29;
   padding: 20px;
-  height: 130px; /* Fixed height para pantay-pantay */
+  height: 130px;
+  /* Fixed height para pantay-pantay */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -156,7 +171,8 @@
 /* 🔥 EFFECT KAPAG TINAPATAN ANG OPEN BUTTON */
 .service-open-btn:hover {
   background-color: #f0f0f0;
-  transform: scale(1.05); /* Lalaki ng kaunti (5%) */
+  transform: scale(1.05);
+  /* Lalaki ng kaunti (5%) */
 }
 
 /* BOTTOM NAVIGATION BUTTON */
@@ -181,5 +197,6 @@
 /* 🔥 EFFECT KAPAG TINAPATAN ANG BACK TO HOME BUTTON */
 .back-home-btn:hover {
   background-color: #b11a29;
-  transform: scale(1.03); /* Bahagyang lalaki para sumunod sa diin ng click */
+  transform: scale(1.03);
+  /* Bahagyang lalaki para sumunod sa diin ng click */
 }

@@ -694,33 +694,250 @@ export default function AdminDashboard() {
         );
     }
 
-    const sectionContent = {
-        overview: (
-            <>
-                <p>
-                    Welcome back{username ? `, ${username}` : ''}! This dashboard gives admins a central
-                    place to manage requests, monitor analytics, generate reports, and review audit logs.
-                </p>
-                <div style={{ display: 'grid', gap: '1rem', marginTop: '1.5rem', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.total}</strong>
-                        <span>Total Requests</span>
+    const renderOverviewSection = () => {
+        const kpiCards = [
+            { label: 'Total Requests', value: statistics.total, color: '#22c55e' },
+            { label: 'Pending', value: statistics.pending, color: '#a855f7' },
+            { label: 'Approved', value: statistics.approved, color: '#3b82f6' },
+            { label: 'Rejected', value: statistics.rejected, color: '#f97316' },
+        ];
+
+        const pieSegments = getStatusPieSegments();
+        const statusTotal = statistics.pending + statistics.approved + statistics.rejected;
+
+        return (
+            <div style={{ display: 'grid', gap: '2rem' }}>
+                {/* KPI Cards Row */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem' }}>
+                    {kpiCards.map((card, idx) => (
+                        <div
+                            key={idx}
+                            style={{
+                                background: `linear-gradient(135deg, ${card.color}15 0%, ${card.color}08 100%)`,
+                                borderRadius: '14px',
+                                padding: '1.75rem',
+                                border: `1px solid ${card.color}30`,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                            }}
+                        >
+                            <div style={{ fontSize: '2.2rem', fontWeight: '700', color: card.color }}>
+                                {card.value}
+                            </div>
+                            <div style={{ marginTop: '1rem' }}>
+                                <div style={{ fontSize: '0.95rem', color: '#64748b', fontWeight: '500' }}>
+                                    {card.label}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Main Charts Section: Sales Overview + Traffic Sources */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '2rem', alignItems: 'stretch' }}>
+                    {/* Sales Overview (Monthly Line Chart) */}
+                    <div style={panelStyle}>
+                        <h3 style={{ margin: '0 0 1.5rem 0', fontSize: '1.1rem', fontWeight: '700', color: '#1f2937' }}>
+                            Requests Overview
+                        </h3>
+                        {monthlyOverview.length ? (
+                            <div style={{ overflowX: 'auto' }}>
+                                <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto', minHeight: '280px' }}>
+                                    <defs>
+                                        <linearGradient id="approved-gradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#28a745" stopOpacity="0.2" />
+                                            <stop offset="100%" stopColor="#28a745" stopOpacity="0" />
+                                        </linearGradient>
+                                        <linearGradient id="pending-gradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#f0ad4e" stopOpacity="0.2" />
+                                            <stop offset="100%" stopColor="#f0ad4e" stopOpacity="0" />
+                                        </linearGradient>
+                                    </defs>
+                                    {/* Grid */}
+                                    <path d="M60 44 L60 236" stroke="#e5e7eb" strokeWidth="1" />
+                                    <path d="M60 236 L580 236" stroke="#e5e7eb" strokeWidth="1" />
+                                    {/* Month labels */}
+                                    {monthlyOverview.map((item, index) => {
+                                        const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                        return (
+                                            <g key={item.month}>
+                                                <text x={x} y={256} textAnchor="middle" fontSize="11" fill="#6b7280">
+                                                    {item.month.slice(5)}
+                                                </text>
+                                            </g>
+                                        );
+                                    })}
+                                    {/* Approved line */}
+                                    {monthlyOverview.length > 0 && (() => {
+                                        const values = monthlyOverview.map((entry) => entry.approved || 0);
+                                        const maxValue = Math.max(...values, 1);
+                                        return (
+                                            <g key="approved" fill="none" stroke="#28a745" strokeWidth="3">
+                                                <path d={values.map((value, index) => {
+                                                    const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                                    const y = 236 - (180 * value) / maxValue;
+                                                    return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+                                                }).join(' ')} />
+                                            </g>
+                                        );
+                                    })()}
+                                    {/* Pending line */}
+                                    {monthlyOverview.length > 0 && (() => {
+                                        const values = monthlyOverview.map((entry) => entry.pending || 0);
+                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), 1);
+                                        return (
+                                            <g key="pending" fill="none" stroke="#f0ad4e" strokeWidth="3">
+                                                <path d={values.map((value, index) => {
+                                                    const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                                    const y = 236 - (180 * value) / maxValue;
+                                                    return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+                                                }).join(' ')} />
+                                            </g>
+                                        );
+                                    })()}
+                                    {/* Data points */}
+                                    {['approved', 'pending'].map((key) => {
+                                        const color = key === 'approved' ? '#28a745' : '#f0ad4e';
+                                        return monthlyOverview.map((entry, index) => {
+                                            const value = entry[key] || 0;
+                                            const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                            const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), 1);
+                                            const y = 236 - (180 * value) / maxValue;
+                                            return <circle key={`${key}-${entry.month}`} cx={x} cy={y} r="4" fill={color} stroke="#fff" strokeWidth="2" />;
+                                        });
+                                    })}
+                                    {/* Legend */}
+                                    <g transform="translate(80, 10)">
+                                        <rect x="-5" y="-5" width="190" height="30" rx="6" fill="#fff" stroke="#e5e7eb" strokeWidth="1" />
+                                        <rect x="0" y="0" width="12" height="12" rx="2" fill="#28a745" />
+                                        <text x="18" y="9" fontSize="11" fill="#374151">Approved</text>
+                                        <rect x="110" y="0" width="12" height="12" rx="2" fill="#f0ad4e" />
+                                        <text x="128" y="9" fontSize="11" fill="#374151">Pending</text>
+                                    </g>
+                                </svg>
+                            </div>
+                        ) : (
+                            <p style={{ color: '#9ca3af' }}>No monthly overview data available yet.</p>
+                        )}
                     </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.pending}</strong>
-                        <span>Pending Requests</span>
-                    </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.approved}</strong>
-                        <span>Approved Requests</span>
-                    </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.rejected}</strong>
-                        <span>Rejected Requests</span>
+
+                    {/* Traffic Sources (Status Pie Chart) */}
+                    <div style={panelStyle}>
+                        <h3 style={{ margin: '0 0 1.5rem 0', fontSize: '1.1rem', fontWeight: '700', color: '#1f2937' }}>
+                            Request Status
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                            {statusTotal ? (
+                                <div style={{ width: '100%', maxWidth: '220px', margin: '0 auto' }}>
+                                    <svg viewBox="0 0 200 200" style={{ width: '100%', height: 'auto' }}>
+                                        {pieSegments.map((segment) => (
+                                            <path key={segment.key} d={segment.path} fill={segment.color} />
+                                        ))}
+                                        <circle cx="100" cy="100" r="50" fill="#fff" />
+                                        <text x="100" y="95" textAnchor="middle" dominantBaseline="middle" fill="#1f2937" fontSize="22" fontWeight="700">
+                                            100%
+                                        </text>
+                                        <text x="100" y="115" textAnchor="middle" fill="#6b7280" fontSize="10">
+                                            Complete
+                                        </text>
+                                    </svg>
+                                </div>
+                            ) : (
+                                <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '0.95rem' }}>
+                                    No status data yet
+                                </div>
+                            )}
+                            {/* Legend */}
+                            <div style={{ marginTop: '1.5rem', width: '100%', display: 'grid', gap: '0.8rem' }}>
+                                {[
+                                    { key: 'approved', label: 'Approved', color: '#28a745' },
+                                    { key: 'pending', label: 'Pending', color: '#f0ad4e' },
+                                    { key: 'rejected', label: 'Rejected', color: '#dc3545' },
+                                ].map((item) => {
+                                    const value = statistics[item.key];
+                                    const percentage = statistics.total ? Math.round((value / statistics.total) * 100) : 0;
+                                    return (
+                                        <div key={item.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                                <div style={{ width: '10px', height: '10px', background: item.color, borderRadius: '2px' }} />
+                                                <span style={{ fontSize: '0.9rem', color: '#374151', fontWeight: '500' }}>
+                                                    {item.label}
+                                                </span>
+                                            </div>
+                                            <span style={{ fontSize: '0.9rem', fontWeight: '700', color: item.color }}>
+                                                {percentage}%
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </>
-        ),
+
+                {/* Bottom Section: Recent Activity + Top Barangays */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+                    {/* Recent Activity */}
+                    <div style={panelStyle}>
+                        <h3 style={{ margin: '0 0 1.5rem 0', fontSize: '1.1rem', fontWeight: '700', color: '#1f2937' }}>
+                            Recent Activity
+                        </h3>
+                        {logs.length ? (
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                {logs.slice(0, 5).map((log, idx) => (
+                                    <div key={log.id || idx} style={{ display: 'flex', gap: '1rem', padding: '0.75rem', background: '#fff', borderRadius: '10px', border: '1px solid #e5e7eb' }}>
+                                        <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6', marginTop: '0.5rem', flexShrink: 0 }} />
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1f2937', marginBottom: '0.25rem' }}>
+                                                {log.action || 'Activity'}
+                                            </div>
+                                            <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>
+                                                {new Date(log.timestamp).toLocaleString()}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p style={{ color: '#9ca3af', fontSize: '0.95rem' }}>No activity logs yet.</p>
+                        )}
+                    </div>
+
+                    {/* Top Barangays */}
+                    <div style={panelStyle}>
+                        <h3 style={{ margin: '0 0 1.5rem 0', fontSize: '1.1rem', fontWeight: '700', color: '#1f2937' }}>
+                            Top Barangays
+                        </h3>
+                        {analytics.length ? (
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                {analytics.slice(0, 5).map((entry, idx) => (
+                                    <div key={entry.barangay} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem', background: '#fff', borderRadius: '10px', border: '1px solid #e5e7eb' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
+                                            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#e0e7ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.85rem', fontWeight: '700', color: '#4f46e5' }}>
+                                                {idx + 1}
+                                            </div>
+                                            <div style={{ fontSize: '0.9rem', fontWeight: '600', color: '#1f2937' }}>
+                                                {entry.barangay}
+                                            </div>
+                                        </div>
+                                        <div style={{ fontSize: '0.95rem', fontWeight: '700', color: '#3b82f6' }}>
+                                            {entry.count}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p style={{ color: '#9ca3af', fontSize: '0.95rem' }}>No barangay data available yet.</p>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const sectionContent = {
+        overview: renderOverviewSection(),
         manage: renderManageSection(),
         analytics: renderAnalyticsSection(),
         reports: renderReportsSection(),
@@ -738,7 +955,7 @@ export default function AdminDashboard() {
                             <div style={logoMarkStyle}>📁</div>
                             <div>
                                 <div style={logoTitleStyle}>ARCHIVE PIO</div>
-                                <div style={logoSubtitleStyle}>Admin dashboard</div>
+                                <div style={logoSubtitleStyle}>Admin Dashboard</div>
                             </div>
                         </div>
                         <nav style={sidebarNavStyle}>

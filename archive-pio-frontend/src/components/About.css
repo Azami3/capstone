@@ -21,8 +21,43 @@
   height: 100%;
   display: flex;
   align-items: center;
-  padding-left: 70px !important; /* 👈 Idagdag ito para umurong pakanan (Gaya ng 70px alignment sa Home/Contact) */
-  box-sizing: border-box; /* Tinitiyak na hindi masisira ang kabuuang lapad */
+  padding-left: 70px !important;
+  /* 👈 Idagdag ito para umurong pakanan (Gaya ng 70px alignment sa Home/Contact) */
+  box-sizing: border-box;
+  /* Tinitiyak na hindi masisira ang kabuuang lapad */
+}
+
+.about-page .page-header {
+  background-position: left center;
+  background-size: cover;
+}
+
+.about-page .page-header::before {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.7) 35%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0.05) 100%);
+}
+
+.about-page .page-header-logo {
+  display: none;
+}
+
+.about-page .page-header-brand {
+  align-items: flex-start;
+}
+
+.about-page .page-header-text {
+  text-align: left;
+}
+
+.about-page .page-header-text h2 {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.about-page .page-header-text h4 {
+  display: block;
+  margin-top: 10px;
+  color: #000;
 }
 
 .logo-wrapper {
@@ -35,14 +70,17 @@
 .header-logo {
   width: 150px;
 }
+
 .logo-text_about {
   color: white;
 }
+
 .logo-text_about h2 {
   font-size: 45px !important;
   margin: 0;
   color: white;
 }
+
 .logo-text_about h4 {
   font-size: 18px;
   margin-top: 5px;
@@ -64,10 +102,13 @@
 .about-main {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* Itulak ang text sa kaliwa at image sa kanan */
-  gap: 40px; /* Space sa pagitan ng text at image para hindi dikit */
+  justify-content: space-between;
+  /* Itulak ang text sa kaliwa at image sa kanan */
+  gap: 40px;
+  /* Space sa pagitan ng text at image para hindi dikit */
   width: 100%;
-  padding: 40px 100px; /* Margin sa loob para hindi dikit sa edge ng screen */
+  padding: 40px 100px;
+  /* Margin sa loob para hindi dikit sa edge ng screen */
 }
 
 .about-left {
@@ -78,21 +119,27 @@
 }
 
 .main-profile-title {
-  color: #b11a29; /* Pulang kulay gaya ng nasa image */
-  font-size: 55px; /* Lakihan ang font size para sa heading */
-  font-weight: 800;
-  line-height: 1; /* Para dikit ang "Municipal Profile" text rows */
-  margin-bottom: 20px;
-  text-align: center; /* I-center ang title base sa image */
+  color: #000;
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  text-align: left;
 }
 
 .profile-desc {
-  font-size: 26px; /* Lakihan ang font size ng quote */
+  font-size: 26px;
+  /* Lakihan ang font size ng quote */
   line-height: 1.4;
   color: #333;
-  text-align: center; /* I-center ang description base sa image */
-  max-width: 500px; /* Limitahan ang lapad para mag-wrap ang text */
-  margin: 0 auto; /* I-center ang buong block ng p tag */
+  text-align: center;
+  /* I-center ang description base sa image */
+  max-width: 500px;
+  /* Limitahan ang lapad para mag-wrap ang text */
+  margin: 0 auto;
+  /* I-center ang buong block ng p tag */
 }
 
 .about-right {
@@ -103,10 +150,12 @@
 
 .main-rect-img {
   width: 100%;
-  max-width: 650px; /* Limitahan ang laki ng image */
+  max-width: 650px;
+  /* Limitahan ang laki ng image */
   height: 400px;
   object-fit: cover;
-  border-radius: 30px; /* Rounded corners gaya ng sa request mo */
+  border-radius: 30px;
+  /* Rounded corners gaya ng sa request mo */
 }
 
 /* CARDS */
@@ -126,7 +175,8 @@
   border: 1px solid #000;
   display: flex;
   flex-direction: column;
-  align-items: flex-start; /* Left aligned text sa loob */
+  align-items: flex-start;
+  /* Left aligned text sa loob */
 }
 
 .card p {
@@ -134,6 +184,7 @@
   margin-bottom: 5px;
   color: #555;
 }
+
 .card h4 {
   font-size: 18px;
   color: #b11a29;
@@ -153,17 +204,20 @@
   background: #000;
   margin: 20px 0;
 }
+
 .mission-vision h2 {
   color: #b11a29;
   font-size: 32px;
   font-weight: 800;
 }
+
 .mv-boxes {
   display: flex;
   justify-content: center;
   gap: 30px;
   margin-top: 30px;
 }
+
 .mv-box {
   width: 450px;
   height: 500px;
@@ -172,24 +226,53 @@
   border: 1px solid #333;
 }
 
+/* Image template inside mission/vision boxes */
+.mv-box {
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.mv-image-template {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  background: transparent;
+}
+
+.mv-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 25px;
+}
+
 /* TOWN PROFILE SECTIONS */
 .town-title {
-  text-align: center;
-  color: #b11a29;
-  font-size: 40px;
-  font-weight: 800;
-  margin-bottom: 60px;
+  text-align: left;
+  color: #000;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 40px;
 }
 
 .town-section {
   padding: 0 100px;
-  margin-bottom: 120px; /* Dinagdagan para hindi dikit sa susunod na topic */
+  margin-bottom: 120px;
+  /* Dinagdagan para hindi dikit sa susunod na topic */
 }
 
 .town-content {
   display: flex;
-  align-items: flex-start; /* Baguhin mula center para pantay sa taas ang text at image */
-  gap: 80px; /* Lakihan ang space sa pagitan ng text at image */
+  align-items: flex-start;
+  /* Baguhin mula center para pantay sa taas ang text at image */
+  gap: 80px;
+  /* Lakihan ang space sa pagitan ng text at image */
 }
 
 .town-left {
@@ -207,7 +290,8 @@
 .town-left p {
   font-size: 17px;
   line-height: 1.6;
-  margin-bottom: 25px; /* 🔥 Ito ang maglalagay ng spacing sa bawat paragraph */
+  margin-bottom: 25px;
+  /* 🔥 Ito ang maglalagay ng spacing sa bawat paragraph */
   color: #333;
   text-align: left;
 }
@@ -220,22 +304,29 @@
 .town-right {
   flex: 1;
   display: flex;
-  justify-content: flex-end; /* Itulak pakanan */
+  justify-content: flex-end;
+  /* Itulak pakanan */
 }
 
 .town-right img {
   /* Itakda mo dito ang saktong sukat na gusto mo (e.g., 450px by 300px) */
-  width: 450px !important; /* 🔥 Specific width */
-  height: 300px !important; /* 🔥 Specific height */
+  width: 450px !important;
+  /* 🔥 Specific width */
+  height: 300px !important;
+  /* 🔥 Specific height */
 
-  object-fit: cover; /* 🔥 Ito ang sikreto para hindi madi-distort ang image kahit maliit o malaki ang orig file */
-  border-radius: 20px; /* Panatilihin ang rounded corners */
-  display: block; /* Para walang inline spacing issues */
+  object-fit: cover;
+  /* 🔥 Ito ang sikreto para hindi madi-distort ang image kahit maliit o malaki ang orig file */
+  border-radius: 20px;
+  /* Panatilihin ang rounded corners */
+  display: block;
+  /* Para walang inline spacing issues */
 }
 
 .town-section {
   padding: 0 100px;
-  margin-bottom: 60px; /* Bawasan konti ang gap sa pagitan ng sections kung masyadong malayo */
+  margin-bottom: 60px;
+  /* Bawasan konti ang gap sa pagitan ng sections kung masyadong malayo */
 }
 
 .rounded-town-img {
@@ -251,8 +342,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 60px 100px; /* Pantay sa padding ng ibang town-sections (100px left/right) */
-  gap: 80px; /* Malawak na space sa pagitan ng text at image para hindi dikit */
+  padding: 60px 100px;
+  /* Pantay sa padding ng ibang town-sections (100px left/right) */
+  gap: 80px;
+  /* Malawak na space sa pagitan ng text at image para hindi dikit */
   width: 100%;
 }
 
@@ -266,37 +359,51 @@
 
 /* 3. Title Style - Gumaca Public Information Office */
 .main-profile-title-GPIO {
-  color: #b11a29;
-  font-size: 40px;
-  font-weight: 800;
-  line-height: 1.2;
-  margin-bottom: 30px; /* 🔥 Lakihan mo ito (e.g., 30px o 40px) para lumayo ang text sa ibaba nito */
+  color: #000;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 30px;
   text-align: left;
 }
 
 /* 4. Description Style - Ang Quote Text */
 .profile-desc-GPIO {
-  font-size: 20px; /* Mas malaki ng kaunti sa regular text para lumutang bilang quote */
-  line-height: 1.6; /* Swabeng space sa pagitan ng mga linya ng text */
-  color: #333333; /* Madilim na gray para madaling basahin */
-  text-align: left; /* Naka-align sa kaliwa */
-  font-style: italic; /* Naka-italic dahil ito ay isang direct statement/quote */
-  max-width: 550px; /* Nililimitahan ang haba para maganda ang bagsak ng salita */
+  font-size: 20px;
+  /* Mas malaki ng kaunti sa regular text para lumutang bilang quote */
+  line-height: 1.6;
+  /* Swabeng space sa pagitan ng mga linya ng text */
+  color: #333333;
+  /* Madilim na gray para madaling basahin */
+  text-align: left;
+  /* Naka-align sa kaliwa */
+  font-style: italic;
+  /* Naka-italic dahil ito ay isang direct statement/quote */
+  max-width: 550px;
+  /* Nililimitahan ang haba para maganda ang bagsak ng salita */
 }
 
 /* 5. Right Column (Image Container) */
 .about-right-GPIO {
   flex: 1;
   display: flex;
-  justify-content: flex-end; /* Itinutulak ang picture pakanan para dikit sa edge ng grid */
+  justify-content: flex-end;
+  /* Itinutulak ang picture pakanan para dikit sa edge ng grid */
 }
 
 /* 6. Image Style - Ang mismong picture box */
 .about-main-GPIO .main-rect-img {
-  width: 450px !important; /* Nakapako ang sukat sa lapad ng iba pang images sa page */
-  height: 300px !important; /* Nakapako ang sukat sa taas ng iba pang images sa page */
-  object-fit: cover; /* Pinapanatili ang ratio ng mukha ng picture para hindi bansot */
-  border-radius: 20px; /* Swabeng kurbada ng kanto, tugma sa .rounded-town-img nung iba */
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Banayad na anino sa ilalim */
+  width: 450px !important;
+  /* Nakapako ang sukat sa lapad ng iba pang images sa page */
+  height: 300px !important;
+  /* Nakapako ang sukat sa taas ng iba pang images sa page */
+  object-fit: cover;
+  /* Pinapanatili ang ratio ng mukha ng picture para hindi bansot */
+  border-radius: 20px;
+  /* Swabeng kurbada ng kanto, tugma sa .rounded-town-img nung iba */
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  /* Banayad na anino sa ilalim */
   display: block;
 }

@@ -1,4 +1,3 @@
-
 .contact-page {
   background-color: #ffffff;
   width: 100%;
@@ -50,10 +49,11 @@
 }
 
 /* MAIN LAYOUT WRAPPER (GIGITNA AT LALAYO SA MGA GILID) */
-.contact-header + div,
+.contact-header+div,
 .contact-page-wrapper {
   max-width: 1100px !important;
-  margin-top: 80px !important; /* Gap mula sa banner pababa */
+  margin-top: 80px !important;
+  /* Gap mula sa banner pababa */
   margin-bottom: 80px !important;
   margin-left: auto !important;
   margin-right: auto !important;
@@ -82,8 +82,10 @@
 /* INDIVIDUAL INFO CARDS (SHARED STYLES WITH HOTLINES) */
 .contact-info-card,
 .hotline-card {
-  background-color: #f4f6fc; /* Light gray-blue background */
-  border: 1.5px solid #000000; /* Itim na outline border */
+  background-color: #f4f6fc;
+  /* Light gray-blue background */
+  border: 1.5px solid #000000;
+  /* Itim na outline border */
   border-radius: 15px;
   padding: 22px 26px;
   display: flex;
@@ -95,7 +97,8 @@
 
 /* Icon block sa loob ng mga cards */
 .contact-card-icon-box {
-  background-color: #b11a29; /* Pulang icon box */
+  background-color: #b11a29;
+  /* Pulang icon box */
   width: 45px;
   height: 45px;
   border-radius: 10px;
@@ -125,7 +128,8 @@
 }
 
 .highlight-red-text {
-  color: #b11a29 !important; /* Pulang text accents */
+  color: #b11a29 !important;
+  /* Pulang text accents */
   font-weight: bold;
 }
 
@@ -147,8 +151,10 @@
 /* KANANG BAHAGI: MALAKING FORM BOX */
 .contact-form-right-box {
   flex: 1.6;
-  background-color: #f4f6fc; /* */
-  border: 1.5px solid #000000; /* */
+  background-color: #f4f6fc;
+  /* */
+  border: 1.5px solid #000000;
+  /* */
   border-radius: 20px;
   padding: 45px 50px;
   display: flex;
@@ -203,7 +209,8 @@
   font-family: inherit;
   outline: none;
   background-color: #ffffff;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
 .contact-form-group input:focus,
@@ -233,28 +240,31 @@
    🔥 EMERGENCY HOTLINE SECTION (3-COLUMN GRID LAYOUT)
    ========================================================================== */
 .emergency-hotline-section {
-  margin-top: 80px; /* Distansya mula sa itaas na layout pababa */
+  margin-top: 80px;
+  /* Distansya mula sa itaas na layout pababa */
   width: 100%;
   text-align: center;
 }
 
 /* Ang mismong pulang Header Line text */
 .emergency-hotline-section h2 {
-  color: #b11a29; /* Pulang pamagat */
+  color: #b11a29;
+  /* Pulang pamagat */
   font-size: 32px;
   font-weight: bold;
-  text-decoration: underline; /* May salungguhit katulad sa larawan */
+  text-decoration: underline;
+  /* May salungguhit katulad sa larawan */
   margin-bottom: 40px;
 }
 
 /* Ang Grid Container para sa 3 columns sa desktop */
 .hotline-grid {
   display: grid;
-  grid-template-columns: repeat(
-    3,
-    1fr
-  ); /* Gumagawa ng eksaktong tatlong hanay */
-  gap: 25px; /* Puwang o awang sa pagitan ng bawat hotline card */
+  grid-template-columns: repeat(3,
+      1fr);
+  /* Gumagawa ng eksaktong tatlong hanay */
+  gap: 25px;
+  /* Puwang o awang sa pagitan ng bawat hotline card */
   width: 100%;
 }
 
@@ -288,16 +298,20 @@
     flex-direction: column;
     gap: 30px;
   }
+
   .hotline-grid {
-    grid-template-columns: 1fr; /* Isang column na lang kapag mobile screen view */
+    grid-template-columns: 1fr;
+    /* Isang column na lang kapag mobile screen view */
     gap: 20px;
   }
-  .contact-header + div,
+
+  .contact-header+div,
   .contact-page-wrapper {
     margin-top: 40px !important;
     padding-left: 20px !important;
     padding-right: 20px !important;
   }
+
   .emergency-hotline-section {
     margin-top: 50px;
   }

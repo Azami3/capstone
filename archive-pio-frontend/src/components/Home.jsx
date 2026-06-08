@@ -1,14 +1,14 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom'; // 👈 1. I-import ang useNavigate
 import './Home.css';
-import logo from '../assets/gmc-logo.png';
-import fb from '../assets/fb-home.png';
-import email from '../assets/email-home.png';
-import phone from '../assets/phone-home.png';
+import Footer from './Footer';
 import home_img from '../assets/Home-img.png';
 import home_video from '../assets/Gumaca Quezon Province Vol. 1(1080P_HD).mp4';
 import pio from '../assets/munisipyo.jpg';
 import municipal from '../assets/municipal.jpg';
+import social_media from '../assets/image 32.png';
+import radio_program from '../assets/image 38.png';
+import printed_media from '../assets/image 34.png';
 
 export default function Home() {
   const navigate = useNavigate(); // 👈 2. I-initialize ang navigate function
@@ -31,40 +31,6 @@ export default function Home() {
 
   return (
     <div className="home">
-      {/* HEADER */}
-      <div className="home_heading">
-        <div className="container header-content">
-          {/* LEFT */}
-          <div className="logo-wrapper">
-            <img src={logo} alt="Logo" />
-            <div className="logo-text">
-              <h2>Municipality of Gumaca</h2>
-              <h4>Province of Quezon</h4>
-            </div>
-          </div>
-
-          {/* RIGHT */}
-          <div className="right-section">
-            <div className="info-item">
-              <img src={fb} alt="Facebook" />
-              <p>We love Gumaca</p>
-            </div>
-
-            <div className="info-item">
-              <img src={email} alt="Email" />
-              <p>gumaca@gmail.com</p>
-            </div>
-
-            <div className="info-item">
-              <img src={phone} alt="Phone" />
-              <p>09102312232</p>
-            </div>
-
-
-          </div>
-        </div>
-      </div>
-
       {/* HOME SECTION */}
       <div className="home-main">
         {/* LEFT IMAGE */}
@@ -83,53 +49,56 @@ export default function Home() {
 
       {/* PUBLIC INFO & MUNICIPAL PROFILE SECTION */}
       <div className="home-info-section">
+        <div className="home-info-bg-section">
+          <div className="container">
+            {/* GUMACA PIO ROW */}
+            <div className="info-row">
+              <div className="info-text">
+                <h1>Gumaca Public Information Office</h1>
+                <p>Delivering timely and accessible public information through digital innovation and community engagement.</p>
+              </div>
+              <div className="info-image">
+                <img src={pio} alt="Gumaca Public Information Office" />
+              </div>
+            </div>
+
+            {/* MUNICIPAL PROFILE ROW */}
+            <div className="info-row">
+              <div className="info-text">
+                <h1>Municipal Profile</h1>
+                <p>"One of the oldest and most progressive municipalities in Quezon Province, serving as a center of trade, religion, and governance."</p>
+              </div>
+              <div className="info-image">
+                <img src={municipal} alt="Gumaca Town Hall" />
+              </div>
+            </div>
+
+            {/* STATS / INFO BOXES */}
+            <div className="stats-container">
+              <div className="stat-box">
+                <span>Province</span>
+                <strong>Quezon Province</strong>
+              </div>
+              <div className="stat-box">
+                <span>Classification</span>
+                <strong>1st Class Municipality</strong>
+              </div>
+              <div className="stat-box">
+                <span>Barangays</span>
+                <strong>59</strong>
+              </div>
+            </div>
+
+            {/* LEARN MORE BUTTON */}
+            <div className="learn-more-wrapper">
+              <button className="learn-more-btn" onClick={handleNavigateToAbout}>
+                Learn More
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div className="container">
-
-          {/* GUMACA PIO ROW */}
-          <div className="info-row">
-            <div className="info-text">
-              <h1>Gumaca Public Information Office</h1>
-              <p>Delivering timely and accessible public information through digital innovation and community engagement.</p>
-            </div>
-            <div className="info-image">
-              <img src={pio} alt="Gumaca Public Information Office" />
-            </div>
-          </div>
-
-          {/* MUNICIPAL PROFILE ROW */}
-          <div className="info-row">
-            <div className="info-text">
-              <h1>Municipal Profile</h1>
-              <p>"One of the oldest and most progressive municipalities in Quezon Province, serving as a center of trade, religion, and governance."</p>
-            </div>
-            <div className="info-image">
-              <img src={municipal} alt="Gumaca Town Hall" />
-            </div>
-          </div>
-
-          {/* STATS / INFO BOXES */}
-          <div className="stats-container">
-            <div className="stat-box">
-              <span>Province</span>
-              <strong>Quezon Province</strong>
-            </div>
-            <div className="stat-box">
-              <span>Classification</span>
-              <strong>1st class municipality</strong>
-            </div>
-            <div className="stat-box">
-              <span>Barangays</span>
-              <strong>59</strong>
-            </div>
-          </div>
-
-          {/* LEARN MORE BUTTON */}
-          <div className="learn-more-wrapper">
-            <button className="learn-more-btn" onClick={handleNavigateToAbout}>
-              Learn More
-            </button>
-          </div>
-
           {/* REQUEST SERVICES SECTION */}
           <div className="request-services-section">
             <hr className="services-divider" />
@@ -138,7 +107,9 @@ export default function Home() {
             <div className="services-cards-grid">
               {/* Card 1 - Social Media */}
               <div className="service-card-item">
-                <div className="service-card-top"></div>
+                <div className="service-card-top">
+                  <img src={social_media} alt="Social Media" />
+                </div>
                 <div className="service-card-bottom">
                   <h3>Request for Social Media</h3>
                   {/* 👈 Idinagdag ang onClick papuntang /request/social-media */}
@@ -150,7 +121,9 @@ export default function Home() {
 
               {/* Card 2 - Radio Program */}
               <div className="service-card-item">
-                <div className="service-card-top"></div>
+                <div className="service-card-top">
+                  <img src={radio_program} alt="Radio Program" />
+                </div>
                 <div className="service-card-bottom">
                   <h3>Request Radio Program</h3>
                   {/* 👈 Idinagdag ang onClick papuntang /request/radio-program */}
@@ -162,7 +135,9 @@ export default function Home() {
 
               {/* Card 3 - Printed Media */}
               <div className="service-card-item">
-                <div className="service-card-top"></div>
+                <div className="service-card-top">
+                  <img src={printed_media} alt="Printed Media" />
+                </div>
                 <div className="service-card-bottom">
                   <h3>Request for Printed Media</h3>
                   {/* 👈 Idinagdag ang onClick papuntang /request/printed-media */}
@@ -184,6 +159,7 @@ export default function Home() {
 
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

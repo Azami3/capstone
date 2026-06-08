@@ -1,0 +1,103 @@
+.page-header {
+    position: relative;
+    width: 100%;
+    height: 150px;
+    background-size: cover;
+    background-position: left center;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
+.page-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.75) 30%, rgba(255, 255, 255, 0.4) 55%, rgba(255, 255, 255, 0.1) 100%);
+}
+
+.page-header-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.page-header-content {
+    width: 100%;
+    padding: 0 70px;
+    box-sizing: border-box;
+}
+
+.page-header-brand {
+    display: flex;
+    align-items: flex-start;
+}
+
+.page-header-text {
+    text-align: left;
+}
+
+.page-header-text h2 {
+    color: #000000;
+    font-size: 42px;
+    font-weight: 800;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.page-header-text h4 {
+    color: #000000;
+    font-size: 16px;
+    margin: 10px 0 0;
+    max-width: 760px;
+    line-height: 1.4;
+}
+
+@media (max-width: 980px) {
+    .page-header {
+        height: 150px;
+    }
+
+    .page-header-content {
+        padding: 0 24px;
+    }
+
+    .page-header-logo {
+        width: 90px;
+    }
+
+    .page-header-text h2 {
+        font-size: 32px;
+    }
+
+    .page-header-text h4 {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 620px) {
+    .page-header {
+        height: 150px;
+    }
+
+    .page-header-brand {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .page-header-logo {
+        width: 80px;
+    }
+
+    .page-header-text h2 {
+        font-size: 26px;
+    }
+
+    .page-header-text h4 {
+        font-size: 13px;
+        max-width: 100%;
+    }
+}
