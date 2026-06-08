@@ -25,8 +25,8 @@ export default function RequestDetailModal({ requestId, onClose, onActionComplet
     if (!requestId) return null;
 
     return (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem' }}>
-            <div style={{ width: 'min(920px, 98%)', maxHeight: '86vh', overflowY: 'auto', background: '#fff', borderRadius: '12px', boxShadow: '0 18px 50px rgba(0,0,0,0.25)', padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 'clamp(0.75rem, 3vw, 1.5rem)' }}>
+            <div style={{ width: 'min(920px, calc(100vw - 1.5rem))', maxHeight: '86vh', overflowY: 'auto', background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.3)', borderRadius: '12px', boxShadow: '0 24px 70px rgba(15,23,42,0.28)', padding: 'clamp(1rem, 2vw, 1.25rem)', display: 'flex', flexDirection: 'column', color: '#0f172a' }}>
                 {/* Header */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', borderBottom: '1px solid #f0f0f0', paddingBottom: '0.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -46,7 +46,7 @@ export default function RequestDetailModal({ requestId, onClose, onActionComplet
                 {error && <p style={{ color: '#b00020', marginTop: '1rem' }}>{String(error)}</p>}
 
                 {data && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
+                    <div className="request-detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1rem' }}>
                         <div style={{ display: 'grid', gap: '0.6rem' }}>
                             <div>
                                 <div style={{ fontSize: '0.85rem', color: '#6b7280' }}>Requester</div>
@@ -94,7 +94,7 @@ export default function RequestDetailModal({ requestId, onClose, onActionComplet
 
                         <div style={{ gridColumn: '1 / -1', marginTop: '0.25rem' }}>
                             <div style={{ fontSize: '0.9rem', color: '#6b7280', marginBottom: '0.4rem' }}>Details</div>
-                            <div style={{ background: '#fbfbfd', padding: '0.9rem', borderRadius: '10px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{data.details || '—'}</div>
+                            <div style={{ background: 'rgba(255,255,255,0.84)', padding: '0.9rem', borderRadius: '10px', whiteSpace: 'pre-wrap', lineHeight: 1.5, border: '1px solid rgba(255,255,255,0.45)' }}>{data.details || '—'}</div>
                         </div>
 
                         {/* Attachments (if any) */}
@@ -103,7 +103,7 @@ export default function RequestDetailModal({ requestId, onClose, onActionComplet
                                 <div style={{ fontSize: '0.9rem', color: '#6b7280', marginBottom: '0.4rem' }}>Attachments</div>
                                 <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                                     {data.attachments.map((att, idx) => (
-                                        <div key={idx} style={{ width: 120, borderRadius: 8, overflow: 'hidden', background: '#fff', border: '1px solid #eef2f6' }}>
+                                        <div key={idx} style={{ width: 120, borderRadius: 8, overflow: 'hidden', background: 'rgba(255,255,255,0.86)', border: '1px solid rgba(255,255,255,0.45)' }}>
                                             {typeof att.url === 'string' && /\.(jpe?g|png|gif|webp|svg)$/i.test(att.url.split('?')[0]) ? (
                                                 <img src={att.url} alt={att.name || 'attachment'} style={{ width: '100%', height: 80, objectFit: 'cover', display: 'block' }} />
                                             ) : (
@@ -124,7 +124,7 @@ export default function RequestDetailModal({ requestId, onClose, onActionComplet
                                         value={remarks}
                                         onChange={(e) => setRemarks(e.target.value)}
                                         placeholder="Add remarks about this complaint..."
-                                        style={{ width: '100%', minHeight: '120px', padding: '0.75rem', borderRadius: '8px', border: '1px solid #e6edf3', boxSizing: 'border-box', marginBottom: '0.6rem' }}
+                                        style={{ width: '100%', minHeight: '120px', padding: '0.75rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.55)', background: 'rgba(255,255,255,0.88)', color: '#0f172a', boxSizing: 'border-box', marginBottom: '0.6rem' }}
                                     />
                                     <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
                                         <button
