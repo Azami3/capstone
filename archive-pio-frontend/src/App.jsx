@@ -21,8 +21,7 @@ import VideoCoverageRequest from './components/Requests/5videocoverage';
 import VideoEditingRequest from './components/Requests/6videoediting';
 import RadioProgramRequest from './components/Requests/7radioprogram';
 import StreamingRequest from './components/Requests/8streaming';
-import EquipmentRequest from './components/Requests/9equipment';
-import LeaveRequest from './components/Requests/10leave';
+import ComplaintRequest from './components/Requests/11complaint';
 
 function AppRoutes() {
     const location = useLocation();
@@ -66,12 +65,7 @@ function AppRoutes() {
 
                 {/* RUTA PARA SA REQUEST FOR LIVE STREAMING */}
                 <Route path="/request/streaming" element={<StreamingRequest />} />
-
-                {/* RUTA PARA SA EQUIPMENT MAINTENANCE AND REPAIR */}
-                <Route path="/request/equipment" element={<EquipmentRequest />} />
-
-                {/* RUTA PARA SA APPLICATION FOR LEAVE OF ABSENCE */}
-                <Route path="/request/leave-absence" element={<LeaveRequest />} />
+                <Route path="/request/complaint" element={<ComplaintRequest />} />
 
                 {/* CONTACT PAGE */}
                 <Route path="/contact" element={<Contact />} />

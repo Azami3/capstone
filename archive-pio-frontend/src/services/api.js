@@ -109,8 +109,7 @@ export const REQUEST_TYPE_MAP = {
   'Request for Live Streaming': 'live_streaming',
   // Form 8 uses this exact string:
   'Request for live video streaming': 'live_streaming',
-  'Equipment Maintenance and Repair': 'it_repair',
-  'Application for leave of absence': 'leave_absence',
+  'Citizen Complaint': 'citizen_complaint',
 };
 
 // ─── Main Submission Function ─────────────────────────────────────────────────

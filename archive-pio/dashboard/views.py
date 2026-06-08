@@ -36,12 +36,22 @@ class DashboardStatsView(APIView):
             'action', 'description', 'created_at', 'user__username'
         )
 
-        geo_data = Requester.objects.exclude(
-            latitude=None
-        ).exclude(
-            longitude=None
+        # Get geo data from requests with requester location info and request type
+        from django.db.models import F
+        geo_data = Request.objects.filter(
+            requester__latitude__isnull=False,
+            requester__longitude__isnull=False
         ).values(
-            'agency_name', 'address', 'latitude', 'longitude'
+            'request_id',
+            'request_type',
+            'status__status_name',
+            requester_name=F('requester__contact_person'),
+            agency_name=F('requester__agency_name'),
+            address=F('requester__address'),
+            requester_barangay_display=F('requester__barangay'),
+            latitude=F('requester__latitude'),
+            longitude=F('requester__longitude'),
+            status_name=F('status__status_name')
         )
 
         request_type_breakdown = Request.objects.values(

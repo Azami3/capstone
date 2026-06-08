@@ -2,6 +2,71 @@ from django.db import models
 from django.conf import settings
 from geopy.geocoders import Nominatim
 from geopy.exc import GeocoderTimedOut
+from decimal import Decimal
+
+
+# Approximate center coordinates for each barangay in Gumaca, Quezon
+BARANGAY_COORDINATES = {
+    'adia_bitaog': (14.1800, 121.5200),
+    'anonangin': (14.1900, 121.5300),
+    'bagong_buhay': (14.2050, 121.5150),
+    'bamban': (14.1750, 121.5100),
+    'bantad': (14.1950, 121.5400),
+    'batong_dalig': (14.1850, 121.5250),
+    'biga': (14.2100, 121.5350),
+    'binambang': (14.1700, 121.5000),
+    'buensuceso': (14.2200, 121.5200),
+    'bungahan': (14.1600, 121.5150),
+    'butaguin': (14.1950, 121.5050),
+    'calumangin': (14.1800, 121.5400),
+    'camohaguin': (14.2000, 121.5500),
+    'casasahan_ibaba': (14.1700, 121.5300),
+    'casasahan_ilaya': (14.1750, 121.5350),
+    'cawayan': (14.1900, 121.4950),
+    'gayagayaan': (14.2100, 121.5100),
+    'gitnang_barrio': (14.2050, 121.5250),
+    'hagakhakin': (14.1650, 121.5200),
+    'hardinan': (14.2150, 121.5300),
+    'inaclagan': (14.1550, 121.5100),
+    'inagbuhan_ilaya': (14.1800, 121.4900),
+    'labnig': (14.2200, 121.5100),
+    'laguna': (14.1900, 121.5150),
+    'lagyo': (14.2050, 121.5400),
+    'mabini': (14.2100, 121.5200),
+    'mabunga': (14.1600, 121.5050),
+    'malabtog': (14.1750, 121.5200),
+    'manlayaan': (14.2000, 121.5300),
+    'marcelo_h_del_pilar': (14.1950, 121.5200),
+    'mataas_na_bundok': (14.1500, 121.5000),
+    'maunlad': (14.2150, 121.5150),
+    'pagsabangan': (14.1850, 121.5100),
+    'panikihan': (14.2050, 121.5050),
+    'penafrancia': (14.2100, 121.5100),
+    'pipisik': (14.2000, 121.5250),
+    'progreso': (14.1700, 121.5250),
+    'rizal': (14.2050, 121.5300),
+    'rosario': (14.1900, 121.5400),
+    'san_agustin': (14.1800, 121.5300),
+    'san_diego_bukid': (14.1550, 121.5150),
+    'san_diego_poblacion': (14.2000, 121.5200),
+    'san_isidro_kanluran': (14.1750, 121.5050),
+    'san_isidro_silangan': (14.1800, 121.5350),
+    'san_juan_de_jesus': (14.2100, 121.5000),
+    'san_vicente': (14.1650, 121.5300),
+    'sastre': (14.2000, 121.5100),
+    'tabing_dagat': (14.2200, 121.5300),
+    'tumayan': (14.1600, 121.5300),
+    'villa_arcaya': (14.1950, 121.5150),
+    'villa_bota': (14.1850, 121.5300),
+    'villa_fuerte': (14.1700, 121.5200),
+    'villa_mendoza': (14.2000, 121.5400),
+    'villa_nava': (14.1800, 121.5150),
+    'villa_padua': (14.1900, 121.5050),
+    'villa_perez': (14.2050, 121.5200),
+    'villa_principe': (14.1750, 121.5400),
+    'villa_tanada': (14.1650, 121.5250),
+    'villa_victoria': (14.1900, 121.5300),
+}
 
 
 BARANGAY_CHOICES = [
@@ -91,7 +156,7 @@ class Requester(models.Model):
     def save(self, *args, **kwargs):
         if not self.latitude and not self.longitude:
             try:
-                geolocator = Nominatim(user_agent="archive_pio")
+                geolocator = Nominatim(user_agent="archive_pio", timeout=5)
                 
                 # Construct search string with address, barangay, and city for precision
                 search_parts = []
@@ -107,8 +172,18 @@ class Requester(models.Model):
                 if location:
                     self.latitude = location.latitude
                     self.longitude = location.longitude
+                else:
+                    # Fallback: Use hardcoded barangay coordinates
+                    if self.barangay and self.barangay in BARANGAY_COORDINATES:
+                        lat, lng = BARANGAY_COORDINATES[self.barangay]
+                        self.latitude = Decimal(str(lat))
+                        self.longitude = Decimal(str(lng))
             except (GeocoderTimedOut, Exception):
-                pass
+                # Fallback: Use hardcoded barangay coordinates on error
+                if self.barangay and self.barangay in BARANGAY_COORDINATES:
+                    lat, lng = BARANGAY_COORDINATES[self.barangay]
+                    self.latitude = Decimal(str(lat))
+                    self.longitude = Decimal(str(lng))
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -141,8 +216,7 @@ class Request(models.Model):
         ('video_editing', 'Request Video Editing'),
         ('radio_program', 'Request Radio Program Announcement and Guesting/Interviews'),
         ('live_streaming', 'Request for Live Video Streaming (Zoom, Youtube Live, Facebook Live)'),
-        ('it_repair', 'Request for IT Equipment Repair/Maintenance'),
-        ('leave_absence', 'Application for Leave of Absence'),
+        ('citizen_complaint', 'Citizen Complaint'),
     ]
 
     request_id = models.AutoField(primary_key=True)

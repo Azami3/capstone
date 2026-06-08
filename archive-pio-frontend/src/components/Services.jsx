@@ -12,8 +12,7 @@ import videoCoverageImg from '../assets/services_section/videocoverage.png';
 import videoEditingImg from '../assets/services_section/videoediting.png';
 import radioImg from '../assets/services_section/radio.png';
 import streamingImg from '../assets/services_section/livestream.png';
-import equipmentImg from '../assets/services_section/itequipment.png';
-import leaveImg from '../assets/services_section/leaveofabsence.png';
+import complaintImg from '../assets/services_section/leaveofabsence.png';
 
 export default function Services() {
   const navigate = useNavigate();
@@ -46,12 +45,11 @@ export default function Services() {
       path: '/request/streaming',
       image: streamingImg,
     },
-    { id: 9, title: 'Request for IT Equipment', path: '/request/equipment', image: equipmentImg }, // Itinama ang path para mag-match sa App.jsx route
     {
-      id: 10,
-      title: 'Application for Leave of Absence',
-      path: '/request/leave-absence',
-      image: leaveImg,
+      id: 9,
+      title: 'Citizen Complaint',
+      path: '/request/complaint',
+      image: complaintImg,
     },
   ];
 
