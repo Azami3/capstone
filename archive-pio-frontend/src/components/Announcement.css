@@ -1,0 +1,623 @@
+/* ── Announcements Page Styles ── */
+
+/* ---------- Root Tokens ---------- */
+:root {
+    --gov-red: #c0392b;
+    --gov-red-dark: #96281b;
+    --gov-red-light: #e74c3c;
+    --gov-red-bg: #fdf2f2;
+    --gov-navy: #1a2a4a;
+    --gov-navy-light: #2c3e6b;
+    --gov-gold: #f39c12;
+    --gov-blue-badge: #2980b9;
+    --gov-green-badge: #27ae60;
+    --gov-notice-badge: #555555;
+    --gov-text: #1c1c1c;
+    --gov-text-sub: #555;
+    --gov-border: #e2e2e2;
+    --gov-bg: #f5f5f5;
+    --gov-white: #ffffff;
+    --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ---------- Topbar ---------- */
+.ann-topbar {
+    background: var(--gov-navy);
+    color: #cfd8ea;
+    font-size: 12px;
+    padding: 6px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    letter-spacing: 0.01em;
+}
+
+/* ---------- Navbar ---------- */
+.ann-navbar {
+    background: var(--gov-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+}
+
+.ann-nav-link {
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 14.5px;
+    font-weight: 500;
+    padding: 14px 28px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+    letter-spacing: 0.02em;
+    border: none;
+    background: none;
+}
+
+.ann-nav-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.ann-nav-link.active {
+    background: var(--gov-red-dark);
+    color: #fff;
+    font-weight: 700;
+}
+
+/* ---------- Hero ---------- */
+.ann-hero {
+    background: linear-gradient(135deg, var(--gov-red) 0%, var(--gov-red-dark) 100%);
+    padding: 40px 40px 36px;
+    position: relative;
+    overflow: hidden;
+}
+
+.ann-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+}
+
+.ann-hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.ann-hero h1 {
+    font-size: 38px;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 6px;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+}
+
+.ann-hero p {
+    font-size: 14.5px;
+    color: rgba(255, 255, 255, 0.82);
+    margin: 0;
+    font-style: italic;
+}
+
+/* ---------- Toolbar ---------- */
+.ann-toolbar {
+    background: #fff;
+    border-bottom: 1px solid var(--gov-border);
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.ann-filter-btn {
+    border: 1.5px solid var(--gov-border);
+    background: #fff;
+    color: var(--gov-text-sub);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+}
+
+.ann-filter-btn:hover {
+    border-color: var(--gov-red);
+    color: var(--gov-red);
+}
+
+.ann-filter-btn.active {
+    background: var(--gov-red);
+    border-color: var(--gov-red);
+    color: #fff;
+    font-weight: 600;
+}
+
+.ann-search-wrap {
+    margin-left: auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.ann-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    color: #999;
+    pointer-events: none;
+}
+
+.ann-search {
+    border: 1.5px solid var(--gov-border);
+    border-radius: 999px;
+    padding: 7px 14px 7px 34px;
+    font-size: 13px;
+    width: 220px;
+    outline: none;
+    color: var(--gov-text);
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.ann-search:focus {
+    border-color: var(--gov-red);
+    box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.1);
+}
+
+/* ---------- Body ---------- */
+.ann-body {
+    background: var(--gov-bg);
+    min-height: 100vh;
+    padding: 32px 40px 60px;
+}
+
+/* ---------- Section Headers ---------- */
+.ann-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gov-red);
+    margin: 0 0 16px;
+}
+
+.ann-section-title svg {
+    color: var(--gov-red);
+    flex-shrink: 0;
+}
+
+.ann-count-badge {
+    background: #e8e8e8;
+    color: #666;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+/* ---------- Pinned Grid ---------- */
+.ann-pinned-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 40px;
+}
+
+@media (max-width: 768px) {
+    .ann-pinned-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ann-body {
+        padding: 24px 16px 48px;
+    }
+
+    .ann-toolbar {
+        padding: 12px 16px;
+    }
+
+    .ann-hero {
+        padding: 28px 20px;
+    }
+
+    .ann-hero h1 {
+        font-size: 26px;
+    }
+
+    .ann-topbar {
+        padding: 6px 16px;
+        font-size: 11px;
+    }
+
+    .ann-search {
+        width: 160px;
+    }
+}
+
+/* ---------- Cards ---------- */
+.ann-card {
+    background: #fff;
+    border-radius: 10px;
+    border: 1.5px solid var(--gov-border);
+    padding: 20px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
+    cursor: default;
+    overflow: hidden;
+}
+
+.ann-card:hover {
+    box-shadow: 0 6px 24px rgba(192, 57, 43, 0.1);
+    border-color: var(--gov-red);
+    transform: translateY(-2px);
+}
+
+.ann-card-pinned {
+    border-left: 4px solid var(--gov-red);
+}
+
+.ann-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--gov-text-sub);
+}
+
+.ann-card-meta svg {
+    width: 13px;
+    height: 13px;
+    opacity: 0.7;
+}
+
+.ann-card-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--gov-text);
+    line-height: 1.35;
+    margin: 0;
+}
+
+.ann-card-body {
+    font-size: 13.5px;
+    color: var(--gov-text-sub);
+    line-height: 1.65;
+    margin: 0;
+}
+
+.ann-read-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gov-red);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: gap var(--transition), color var(--transition);
+    text-decoration: none;
+    margin-top: 2px;
+    width: fit-content;
+}
+
+.ann-read-more:hover {
+    color: var(--gov-red-dark);
+    gap: 8px;
+}
+
+/* ---------- Badges ---------- */
+.ann-badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.ann-badge-advisory {
+    background: var(--gov-red);
+    color: #fff;
+}
+
+.ann-badge-event {
+    background: var(--gov-blue-badge);
+    color: #fff;
+}
+
+.ann-badge-news {
+    background: var(--gov-gold);
+    color: #fff;
+}
+
+.ann-badge-notice {
+    background: var(--gov-notice-badge);
+    color: #fff;
+}
+
+/* ---------- List Cards ---------- */
+.ann-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ann-list-card {
+    background: #fff;
+    border-radius: 10px;
+    border: 1.5px solid var(--gov-border);
+    padding: 18px 22px 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    transition: box-shadow var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.ann-list-card:hover {
+    box-shadow: 0 6px 20px rgba(192, 57, 43, 0.09);
+    border-color: var(--gov-red);
+    transform: translateY(-2px);
+}
+
+/* ---------- Empty State ---------- */
+.ann-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--gov-text-sub);
+    font-size: 15px;
+}
+
+.ann-empty svg {
+    opacity: 0.3;
+    margin-bottom: 12px;
+}
+
+/* ────────────────────────────────────
+   MODAL
+──────────────────────────────────── */
+.ann-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    animation: fadeIn 0.18s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.ann-modal {
+    background: #fff;
+    border-radius: 14px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+    animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.ann-modal-header {
+    background: linear-gradient(135deg, var(--gov-red), var(--gov-red-dark));
+    padding: 28px 28px 22px;
+    border-radius: 14px 14px 0 0;
+    position: relative;
+}
+
+.ann-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: rgba(255, 255, 255, 0.18);
+    border: none;
+    color: #fff;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background var(--transition);
+    font-size: 18px;
+    line-height: 1;
+}
+
+.ann-modal-close:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.ann-modal-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.ann-modal-meta svg {
+    width: 13px;
+    height: 13px;
+}
+
+.ann-modal-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.25;
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+
+.ann-modal-body {
+    padding: 26px 28px 28px;
+}
+
+.ann-modal-body p {
+    font-size: 15px;
+    color: var(--gov-text);
+    line-height: 1.8;
+    margin: 0 0 14px;
+}
+
+.ann-modal-body p:last-child {
+    margin-bottom: 0;
+}
+
+.ann-modal-divider {
+    height: 1px;
+    background: var(--gov-border);
+    margin: 20px 0;
+}
+
+.ann-modal-footer {
+    padding: 0 28px 24px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.ann-btn-close {
+    background: var(--gov-red);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 24px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+}
+
+.ann-btn-close:hover {
+    background: var(--gov-red-dark);
+    transform: translateY(-1px);
+}
+
+/* ── Pinned card image ── */
+.ann-card-image-wrap {
+    width: calc(100% + 44px);
+    margin: -20px -22px 0 -22px;
+    border-radius: 9px 9px 0 0;
+    overflow: hidden;
+    height: 180px;
+    flex-shrink: 0;
+}
+
+.ann-card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+
+.ann-card:hover .ann-card-image {
+    transform: scale(1.04);
+}
+
+/* ── List card image (thumbnail) ── */
+.ann-list-card-inner {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+}
+
+.ann-list-thumb-wrap {
+    flex-shrink: 0;
+    width: 160px;
+    height: 110px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #eee;
+}
+
+.ann-list-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+
+.ann-list-card:hover .ann-list-thumb {
+    transform: scale(1.05);
+}
+
+.ann-list-card-content {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .ann-list-card-inner {
+        flex-direction: column;
+    }
+
+    .ann-list-thumb-wrap {
+        width: 100%;
+        height: 160px;
+    }
+}
+
+/* ── Modal image ── */
+.ann-modal-image-wrap {
+    width: 100%;
+    overflow: hidden;
+    max-height: 260px;
+}
+
+.ann-modal-image {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    display: block;
+}
+
+/* ── Pinned star marker ── */
+.ann-pin-star {
+    color: var(--gov-red);
+    font-size: 16px;
+}
+
+/* ── Page wrapper ── */
+.ann-page {
+    font-family: 'Segoe UI', 'Arial', sans-serif;
+    background: var(--gov-bg);
+    min-height: 100vh;
+}

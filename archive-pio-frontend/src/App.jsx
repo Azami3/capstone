@@ -11,6 +11,7 @@ import Services from './components/Services';
 import Contact from './components/Contact';
 import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './components/AdminDashboard';
+import Announcements from './components/Announcements';
 
 // MGA REQUEST COMPONENTS MULA SA REQUESTS FOLDER
 import SocialMediaRequest from './components/Requests/1socialmedia';
@@ -38,6 +39,9 @@ function AppRoutes() {
 
                 {/* ABOUT PAGE */}
                 <Route path="/about" element={<About />} />
+
+                {/* ANNOUNCEMENTS PAGE */}
+                <Route path="/announcements" element={<Announcements />} />
 
                 {/* SERVICES PAGE */}
                 <Route path="/services" element={<Services />} />

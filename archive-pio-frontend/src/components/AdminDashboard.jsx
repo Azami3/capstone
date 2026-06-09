@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import api from '../services/api';
+import AdminAnnouncement from './AdminAnnouncement';
 import RequestDetailModal from './RequestDetailModal';
+import MediaArchive from './MediaArchive';
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -201,6 +203,11 @@ export default function AdminDashboard() {
             title: 'Audit Logs',
             description: 'Review activity history for accountability.',
         },
+        {
+            key: 'announcements',
+            title: 'Announcements',
+            description: 'Create and manage public announcements.',
+        },
     ];
 
     const renderManageSection = () => {
@@ -241,40 +248,49 @@ export default function AdminDashboard() {
                                 </td>
                                 <td style={tdStyle}>{new Date(item.submitted_at).toLocaleString()}</td>
                                 <td style={tdStyle}>
-                                    {((item.status_name || item.status?.status_name || 'pending').toLowerCase() === 'pending') ? (
-                                        ((item.request_type || '').toLowerCase() === 'citizen_complaint' || (item.request_type_display || '').toLowerCase().includes('complaint')) ? (
-                                            <button
-                                                onClick={() => setDetailId(item.request_id)}
-                                                style={actionButtonStyle}
-                                            >
-                                                View
-                                            </button>
-                                        ) : (
-                                            <>
-                                                <button
-                                                    onClick={() => handleApproveRequest(item.request_id)}
-                                                    style={actionButtonStyle}
-                                                >
-                                                    Approve
-                                                </button>
-                                                <button
-                                                    onClick={() => handleRejectRequest(item.request_id)}
-                                                    style={{ ...actionButtonStyle, background: '#e54b4b' }}
-                                                >
-                                                    Reject
-                                                </button>
-                                            </>
-                                        )
-                                    ) : (
-                                        <span style={{ color: '#555', fontWeight: '600' }}>
-                                            {(() => {
-                                                const raw = (item.status_name || item.status?.status_name || '').toLowerCase();
-                                                if (raw === 'approved') return 'Approved';
-                                                if (raw === 'rejected') return 'Rejected';
-                                                return 'Completed';
-                                            })()}
-                                        </span>
-                                    )}
+                                    {(() => {
+                                        const status = (item.status_name || item.status?.status_name || 'pending').toLowerCase();
+                                        const isCitizenComplaint = (item.request_type || '').toLowerCase() === 'citizen_complaint' || (item.request_type_display || '').toLowerCase().includes('complaint');
+                                        const isPending = status === 'pending';
+                                        const isApproved = status === 'approved';
+                                        const isRejected = status === 'rejected';
+
+                                        if (isPending) {
+                                            if (isCitizenComplaint) {
+                                                return (
+                                                    <button
+                                                        onClick={() => setDetailId(item.request_id)}
+                                                        style={actionButtonStyle}
+                                                    >
+                                                        View
+                                                    </button>
+                                                );
+                                            } else {
+                                                return (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleApproveRequest(item.request_id)}
+                                                            style={actionButtonStyle}
+                                                        >
+                                                            Approve
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleRejectRequest(item.request_id)}
+                                                            style={{ ...actionButtonStyle, background: '#e54b4b' }}
+                                                        >
+                                                            Reject
+                                                        </button>
+                                                    </>
+                                                );
+                                            }
+                                        } else {
+                                            return (
+                                                <span style={{ color: '#555', fontWeight: '600' }}>
+                                                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Completed'}
+                                                </span>
+                                            );
+                                        }
+                                    })()}
                                 </td>
                             </tr>
                         ))}
@@ -407,24 +423,10 @@ export default function AdminDashboard() {
 
                 <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '2.4fr 1fr', alignItems: 'stretch' }}>
                     <div style={panelStyle}>
-                        <h3>Requests Overview (Monthly)</h3>
+                        <h3>Total Requests Received (Monthly)</h3>
                         {monthlyOverview.length ? (
                             <div style={{ overflowX: 'auto' }}>
                                 <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto' }}>
-                                    <defs>
-                                        <linearGradient id="line-approved" x1="0" x2="1" y1="0" y2="0">
-                                            <stop offset="0%" stopColor="#28a745" />
-                                            <stop offset="100%" stopColor="#28a745" />
-                                        </linearGradient>
-                                        <linearGradient id="line-pending" x1="0" x2="1" y1="0" y2="0">
-                                            <stop offset="0%" stopColor="#f0ad4e" />
-                                            <stop offset="100%" stopColor="#f0ad4e" />
-                                        </linearGradient>
-                                        <linearGradient id="line-rejected" x1="0" x2="1" y1="0" y2="0">
-                                            <stop offset="0%" stopColor="#dc3545" />
-                                            <stop offset="100%" stopColor="#dc3545" />
-                                        </linearGradient>
-                                    </defs>
                                     <rect x="0" y="0" width="600" height="280" rx="20" fill="#f8fbff" />
                                     <path d="M60 44 L60 236" stroke="#cdd6dd" strokeWidth="1" />
                                     <path d="M60 236 L580 236" stroke="#cdd6dd" strokeWidth="1" />
@@ -436,12 +438,11 @@ export default function AdminDashboard() {
                                             </g>
                                         );
                                     })}
-                                    {['approved', 'pending', 'rejected'].map((key, idx) => {
-                                        const color = key === 'approved' ? '#28a745' : key === 'pending' ? '#f0ad4e' : '#dc3545';
-                                        const values = monthlyOverview.map((entry) => entry[key] || 0);
+                                    {(() => {
+                                        const values = monthlyOverview.map((entry) => entry.count || 0);
                                         const maxValue = Math.max(...values, 1);
                                         return (
-                                            <g key={key} fill="none" stroke={color} strokeWidth="3">
+                                            <g fill="none" stroke="#0b5cff" strokeWidth="3">
                                                 <path d={values.map((value, index) => {
                                                     const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
                                                     const y = 236 - (180 * value) / maxValue;
@@ -449,28 +450,19 @@ export default function AdminDashboard() {
                                                 }).join(' ')} />
                                             </g>
                                         );
-                                    })}
-                                    {['approved', 'pending', 'rejected'].map((key) => {
-                                        const color = key === 'approved' ? '#28a745' : key === 'pending' ? '#f0ad4e' : '#dc3545';
-                                        return monthlyOverview.map((entry, index) => {
-                                            const value = entry[key] || 0;
-                                            const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                            const maxValue = Math.max(...monthlyOverview.map((item) => item[key] || 0), 1);
-                                            const y = 236 - (180 * value) / maxValue;
-                                            return <circle key={`${key}-${entry.month}`} cx={x} cy={y} r="4" fill={color} />;
-                                        });
+                                    })()}
+                                    {monthlyOverview.map((entry, index) => {
+                                        const value = entry.count || 0;
+                                        const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.count || 0), 1);
+                                        const y = 236 - (180 * value) / maxValue;
+                                        return <circle key={`point-${entry.month}`} cx={x} cy={y} r="4" fill="#0b5cff" />;
                                     })}
                                     <g>
-                                        {['approved', 'pending', 'rejected'].map((key, index) => {
-                                            const color = key === 'approved' ? '#28a745' : key === 'pending' ? '#f0ad4e' : '#dc3545';
-                                            const label = key.charAt(0).toUpperCase() + key.slice(1);
-                                            return (
-                                                <g key={key} transform={`translate(${80 + index * 150}, 18)`}>
-                                                    <rect x="0" y="0" width="14" height="14" rx="3" fill={color} />
-                                                    <text x="20" y="11" fontSize="11" fill="#1f2937">{label}</text>
-                                                </g>
-                                            );
-                                        })}
+                                        <g transform="translate(80, 18)">
+                                            <rect x="0" y="0" width="14" height="14" rx="3" fill="#0b5cff" />
+                                            <text x="20" y="11" fontSize="11" fill="#1f2937">Total requests</text>
+                                        </g>
                                     </g>
                                 </svg>
                             </div>
@@ -813,182 +805,32 @@ export default function AdminDashboard() {
         }
     };
 
-    const renderMediaArchiveSection = () => {
-        const attachmentItems = attachments.map((item) => {
-            const url = buildMediaUrl(item.file_path);
-            const ext = String(item.file_name || '').split('.').pop().toLowerCase();
-            const category = isImageUrl(url)
-                ? 'image'
-                : /\.(mp4|mov|avi|webm|mkv)$/i.test(ext)
-                    ? 'video'
-                    : 'document';
-            const year = item.uploaded_at ? item.uploaded_at.slice(0, 4) : 'Unknown';
-            const date = item.uploaded_at ? new Date(item.uploaded_at).toLocaleDateString() : 'Unknown';
-            const sizeText = '';
-            return {
-                ...item,
-                url,
-                category,
-                year,
-                date,
-                type: category.charAt(0).toUpperCase() + category.slice(1),
-                size: sizeText,
-            };
-        });
-
-        const filteredMedia = attachmentItems.filter((item) => {
-            const searchMatch = (item.file_name || item.request || '').toLowerCase().includes(mediaSearch.toLowerCase());
-            const categoryMatch = mediaCategory === 'all' || item.category === mediaCategory;
-            const yearMatch = mediaYear === 'all' || item.year === mediaYear;
-            return searchMatch && categoryMatch && yearMatch;
-        });
-
-        const requestOptions = requests.length ? requests : [];
-
-        return (
-            <div style={{ display: 'grid', gap: '1rem' }}>
-                <div style={panelStyle}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-                        <div>
-                            <h3 style={{ margin: '0 0 0.5rem 0' }}>MEDIA ARCHIVE</h3>
-                            <p style={{ margin: 0, color: '#64748b' }}>Upload files and browse media attached to requests.</p>
-                        </div>
-                        <button
-                            onClick={handleUploadSubmit}
-                            disabled={uploading}
-                            style={{ ...buttonStyle, padding: '0.95rem 1.1rem', minWidth: '170px' }}
-                        >
-                            {uploading ? 'Uploading…' : 'Upload Files'}
-                        </button>
-                    </div>
-
-                    <div style={{ display: 'grid', gap: '0.75rem', marginTop: '1rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 180px 180px', gap: '0.75rem', alignItems: 'center' }}>
-                            <input
-                                type="search"
-                                value={mediaSearch}
-                                onChange={(e) => setMediaSearch(e.target.value)}
-                                placeholder="Search attachments..."
-                                style={{ padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #e5e7eb', width: '100%' }}
-                            />
-
-                            <select
-                                value={mediaCategory}
-                                onChange={(e) => setMediaCategory(e.target.value)}
-                                style={{ padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #e5e7eb' }}
-                            >
-                                <option value="all">All Categories</option>
-                                <option value="image">Image</option>
-                                <option value="video">Video</option>
-                                <option value="document">Document</option>
-                            </select>
-
-                            <select
-                                value={mediaYear}
-                                onChange={(e) => setMediaYear(e.target.value)}
-                                style={{ padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #e5e7eb' }}
-                            >
-                                <option value="all">All Years</option>
-                                {[...new Set(attachmentItems.map((item) => item.year).filter(Boolean))].map((yearOption) => (
-                                    <option key={yearOption} value={yearOption}>{yearOption}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'center' }}>
-                            <select
-                                value={uploadRequestId}
-                                onChange={(e) => setUploadRequestId(e.target.value)}
-                                style={{ padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #e5e7eb' }}
-                            >
-                                <option value="">Select request to attach files</option>
-                                {requestOptions.map((request) => (
-                                    <option key={request.request_id} value={request.request_id}>
-                                        {`#${request.request_id} — ${request.request_type_display || request.request_type || 'Request'}`}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <label style={{ display: 'block', width: '100%' }}>
-                                <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '100%', padding: '0.75rem 1rem', borderRadius: '12px', border: '1px dashed #cbd5e1', background: '#f8fafc', color: '#334155', cursor: 'pointer', textAlign: 'center' }}>
-                                    {uploadFiles.length ? `${uploadFiles.length} file(s) selected` : 'Select files to upload'}
-                                </span>
-                                <input
-                                    type="file"
-                                    multiple
-                                    onChange={handleUploadFilesChange}
-                                    style={{ display: 'none' }}
-                                />
-                            </label>
-                        </div>
-
-                        {uploadStatus && (
-                            <div style={{ color: uploadStatus.includes('failed') ? '#b91c1c' : '#0f5132', fontSize: '0.95rem' }}>
-                                {uploadStatus}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div style={panelStyle}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h3 style={{ margin: 0 }}>Archived Media</h3>
-                        <div style={{ color: '#475569', fontSize: '0.95rem' }}>{filteredMedia.length} item(s)</div>
-                    </div>
-
-                    {filteredMedia.length ? (
-                        <div style={{ marginTop: '1rem', display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-                            {filteredMedia.map((item) => (
-                                <a
-                                    key={item.attachment_id}
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    style={{
-                                        display: 'block',
-                                        textDecoration: 'none',
-                                        color: 'inherit',
-                                        borderRadius: '16px',
-                                        overflow: 'hidden',
-                                        border: '1px solid #dfe7f0',
-                                        background: '#fff',
-                                        boxShadow: '0 10px 20px rgba(15, 23, 42, 0.06)',
-                                    }}
-                                >
-                                    <div style={{ width: '100%', minHeight: '180px', background: '#f7faff', display: 'grid', placeItems: 'center' }}>
-                                        {item.category === 'image' ? (
-                                            <img
-                                                src={item.url}
-                                                alt={item.file_name}
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                            />
-                                        ) : (
-                                            <div style={{ textAlign: 'center', padding: '2rem', color: '#334155' }}>
-                                                <div style={{ fontSize: '1.5rem', fontWeight: '700' }}>{item.type}</div>
-                                                <div style={{ marginTop: '0.5rem', fontSize: '0.95rem' }}>Open to preview</div>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div style={{ padding: '1rem' }}>
-                                        <div style={{ fontWeight: '700', marginBottom: '0.4rem' }}>{item.file_name}</div>
-                                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', color: '#64748b', fontSize: '0.9rem' }}>
-                                            <span>Request #{item.request}</span>
-                                            <span>{item.date}</span>
-                                            <span>{item.year}</span>
-                                        </div>
-                                    </div>
-                                </a>
-                            ))}
-                        </div>
-                    ) : (
-                        <div style={{ marginTop: '1rem', padding: '2rem', borderRadius: '16px', background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', textAlign: 'center' }}>
-                            No media attachments have been added yet.
-                        </div>
-                    )}
-                </div>
-            </div>
-        );
-    };
+    const renderMediaArchiveSection = () => (
+        <MediaArchive
+            mediaSearch={mediaSearch}
+            setMediaSearch={setMediaSearch}
+            mediaCategory={mediaCategory}
+            setMediaCategory={setMediaCategory}
+            mediaYear={mediaYear}
+            setMediaYear={setMediaYear}
+            uploadRequestId={uploadRequestId}
+            setUploadRequestId={setUploadRequestId}
+            uploadFiles={uploadFiles}
+            setUploadFiles={setUploadFiles}
+            uploading={uploading}
+            setUploading={setUploading}
+            uploadStatus={uploadStatus}
+            setUploadStatus={setUploadStatus}
+            attachments={attachments}
+            requests={requests}
+            handleUploadSubmit={handleUploadSubmit}
+            handleUploadFilesChange={handleUploadFilesChange}
+            buildMediaUrl={buildMediaUrl}
+            isImageUrl={isImageUrl}
+            panelStyle={panelStyle}
+            buttonStyle={buttonStyle}
+        />
+    );
 
     const renderLogsSection = () => {
         if (loading) {
@@ -1301,7 +1143,7 @@ export default function AdminDashboard() {
     const sidebarStyle = {
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'flex-start',
+        justifyContent: 'space-between',
         backgroundColor: '#1b2740',
         color: '#f8fafc',
         borderRadius: '18px 0 0 18px',
@@ -1377,7 +1219,7 @@ export default function AdminDashboard() {
         cursor: 'pointer',
         fontSize: '1rem',
         fontWeight: '600',
-        marginTop: '2rem',
+        marginTop: 'auto',
         transition: 'background 0.2s ease, border-color 0.2s ease',
     };
 
@@ -1429,13 +1271,16 @@ export default function AdminDashboard() {
         backgroundColor: '#fff',
     };
 
+    const renderAnnouncementsSection = () => <AdminAnnouncement />;
+
     const sectionContent = {
-        overview: renderOverviewSection(),
-        manage: renderManageSection(),
-        analytics: renderAnalyticsSection(),
-        reports: renderReportsSection(),
-        mediaArchive: renderMediaArchiveSection(),
-        logs: renderLogsSection(),
+        overview: renderOverviewSection,
+        manage: renderManageSection,
+        analytics: renderAnalyticsSection,
+        reports: renderReportsSection,
+        mediaArchive: renderMediaArchiveSection,
+        logs: renderLogsSection,
+        announcements: renderAnnouncementsSection,
     };
 
     return (
@@ -1475,7 +1320,7 @@ export default function AdminDashboard() {
                                 </div>
 
                                 <div style={logoSubtitleStyle}>
-                                    Admin dashboard
+                                    Admin Dashboard
                                 </div>
                             </div>
                         </div>
@@ -1518,7 +1363,7 @@ export default function AdminDashboard() {
                         overflowX: 'auto',
                     }}
                 >
-                    {sectionContent[activeSection]}
+                    {sectionContent[activeSection] && sectionContent[activeSection]()}
                 </main>
             </div>
 

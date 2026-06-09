@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'media',
     'logs',
     'notifications',
+    'announcements',
     'dashboard',
 ]
 

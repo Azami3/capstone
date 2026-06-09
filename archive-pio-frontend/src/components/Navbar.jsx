@@ -57,6 +57,9 @@ export default function Navbar() {
               <NavLink to="/about" className={({ isActive }) => (isActive ? 'active' : '')}>
                 About
               </NavLink>
+              <NavLink to="/announcements" className={({ isActive }) => (isActive ? 'active' : '')}>
+                Announcements
+              </NavLink>
               <NavLink to="/services" className={({ isActive }) => (isActive ? 'active' : '')}>
                 Services
               </NavLink>

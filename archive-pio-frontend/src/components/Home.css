@@ -424,3 +424,202 @@
 .view-more-btn:hover {
   background-color: #b11a29;
 }
+
+/* ==========================================================================
+   NEW STYLES FOR PINNED ANNOUNCEMENTS SECTION
+   ========================================================================== */
+.home-pinned-section {
+  padding: 50px 0 30px 0;
+  background-color: #ffffff;
+  /* Light contrast para humiwalay sa ibang section */
+}
+
+.pinned-section-title {
+  color: #b11a29;
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 25px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pinned-section-title:hover {
+  text-decoration: underline;
+}
+
+/* Grid layout para sa apat na cards */
+.home-pinned-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+/* Card Design at Box Shadow base sa theme mo */
+.home-pinned-card {
+  background: white;
+  border-radius: 12px;
+  border: 1.5px solid #e2e2e2;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  width: 100%;
+  /* Occupy space available */
+  max-width: 600px;
+  /* Pero hanggang 340px lang ang maximum na laki niya */
+  margin: 0 auto;
+  height: 320px;
+}
+
+.home-pinned-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(177, 26, 41, 0.15);
+  border-color: #b11a29;
+}
+
+/* Image Container */
+.home-pinned-card-image {
+  width: 100%;
+  height: 120px;
+  overflow: hidden;
+  background-color: #eee;
+}
+
+.home-pinned-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Content Area inside the card */
+.home-pinned-card-content {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+/* Metadata Layout (Badge + Date) */
+.home-pinned-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Badges styling custom built for Home */
+.home-pinned-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: white;
+  letter-spacing: 0.03em;
+}
+
+.badge-advisory {
+  background-color: #b11a29;
+  /* Gov red style mo */
+}
+
+.badge-event {
+  background-color: #2980b9;
+  /* Navy/Blue badge alternative */
+}
+
+.home-pinned-date {
+  font-size: 13px;
+  color: #666;
+}
+
+/* Card Typography */
+.home-pinned-card-content h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1c1c1c;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.home-pinned-card-content p {
+  font-size: 12px;
+  color: #555;
+  line-height: 1.4;
+  margin: 0;
+  /* Nililimitahan hanggang 2 lines para pantay ang card view */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Read more Text-Button alignment */
+.home-pinned-readmore {
+  background: none;
+  border: none;
+  color: #b11a29;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  width: fit-content;
+  margin-top: auto;
+  /* Itutulak ito pababa para laging pantay ang button area */
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.2s, gap 0.2s;
+  gap: 4px;
+}
+
+.home-pinned-readmore:hover {
+  color: #7a0c16;
+  gap: 8px;
+}
+
+/* Responsive adjustment kapag maliit ang screen (Tablet/Mobile) */
+@media (max-width: 1024px) {
+  .home-pinned-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-pinned-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-pinned-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* SEE MORE ANNOUNCEMENTS BUTTON WRAPPER */
+.see-more-ann-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* Ginaya ang styling ng view-more-btn mo para maging consistent */
+.see-more-ann-btn {
+  background-color: #7a0c16;
+  color: white;
+  border: none;
+  padding: 12px 35px;
+  border-radius: 25px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.see-more-ann-btn:hover {
+  background-color: #b11a29;
+}
