@@ -1,11 +1,351 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet.heat';
 import 'leaflet/dist/leaflet.css';
 import api from '../services/api';
 import AdminAnnouncement from './AdminAnnouncement';
 import RequestDetailModal from './RequestDetailModal';
 import MediaArchive from './MediaArchive';
+
+const GUMACA_CENTER = [13.9215, 122.1015];
+const GUMACA_BOUNDS = [
+    [13.7906657, 122.0193583],
+    [14.0030234, 122.2180937],
+];
+const GUMACA_BOUNDARY_URL = 'https://nominatim.openstreetmap.org/search?format=geojson&polygon_geojson=1&addressdetails=1&q=Gumaca%2C%20Quezon%2C%20Philippines';
+const ACCIDENT_TYPES = ['Motorcycle Accident', 'Vehicle Collision', 'Pedestrian Accident', 'Bicycle Accident', 'Other'];
+const DISASTER_TYPES = ['Flood', 'Strong Wind', 'Landslide', 'Fire', 'Storm Surge', 'Other'];
+
+const isWithinGumacaBounds = (lat, lng) => (
+    lat >= GUMACA_BOUNDS[0][0]
+    && lat <= GUMACA_BOUNDS[1][0]
+    && lng >= GUMACA_BOUNDS[0][1]
+    && lng <= GUMACA_BOUNDS[1][1]
+);
+
+function hashString(value = '') {
+    return String(value).split('').reduce((hash, char) => (
+        ((hash << 5) - hash + char.charCodeAt(0)) >>> 0
+    ), 0);
+}
+
+function getBarangayFallbackCoordinate(barangay, index) {
+    const hash = hashString(barangay || `request-${index}`);
+    const lat = 13.835 + ((hash % 1000) / 999) * 0.115;
+    const lng = 122.045 + ((Math.floor(hash / 1000) % 1000) / 999) * 0.145;
+    return [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
+}
+
+function getMarkerCoordinate(point, index) {
+    const lat = Number(point.latitude);
+    const lng = Number(point.longitude);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && isWithinGumacaBounds(lat, lng)) {
+        return [lat, lng];
+    }
+
+    return getBarangayFallbackCoordinate(
+        point.requester_barangay_display || point.barangay || point.requester_barangay,
+        index
+    );
+}
+
+function getReportText(point) {
+    return `${point.request_type || ''} ${point.request_type_display || ''} ${point.details || ''}`.toLowerCase();
+}
+
+function includesAny(text, terms) {
+    return terms.some((term) => text.includes(term));
+}
+
+function getAccidentType(point) {
+    const text = getReportText(point);
+    if (includesAny(text, ['motorcycle', 'motorbike'])) return 'Motorcycle Accident';
+    if (includesAny(text, ['collision', 'vehicle', 'car ', 'truck', 'bus', 'jeep'])) return 'Vehicle Collision';
+    if (includesAny(text, ['pedestrian', 'hit and run', 'hit-and-run'])) return 'Pedestrian Accident';
+    if (includesAny(text, ['bicycle', 'bike'])) return 'Bicycle Accident';
+    if (includesAny(text, ['accident', 'crash', 'injury', 'injured', 'fatal'])) return 'Other';
+    return null;
+}
+
+function getDisasterType(point) {
+    const text = getReportText(point);
+    if (includesAny(text, ['flood', 'baha', 'rainfall'])) return 'Flood';
+    if (includesAny(text, ['strong wind', 'wind', 'hanging', 'gust'])) return 'Strong Wind';
+    if (includesAny(text, ['landslide', 'erosion'])) return 'Landslide';
+    if (includesAny(text, ['fire', 'sunog'])) return 'Fire';
+    if (includesAny(text, ['storm surge', 'coastal surge'])) return 'Storm Surge';
+    if (includesAny(text, ['disaster', 'storm', 'typhoon', 'evacuation', 'calamity'])) return 'Other';
+    return null;
+}
+
+function countMatches(records, terms) {
+    return records.reduce((total, record) => total + (includesAny(getReportText(record), terms) ? 1 : 0), 0);
+}
+
+function getMonthKey(value) {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return 'Unknown';
+    return date.toISOString().slice(0, 7);
+}
+
+function summarizeByMonth(records) {
+    const counts = records.reduce((acc, record) => {
+        const key = getMonthKey(record.submitted_at);
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+    }, {});
+    return Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([month, total]) => ({ month, total }));
+}
+
+function summarizeByType(records, types, typeGetter) {
+    return types.map((type) => ({
+        type,
+        count: records.filter((record) => (typeGetter(record) || 'Other') === type).length,
+    }));
+}
+
+function getRiskLabel(count, highText, mediumText, lowText) {
+    if (count >= 5) return highText;
+    if (count >= 2) return mediumText;
+    return lowText;
+}
+
+function summarizeBarangays(records, highText, mediumText, lowText) {
+    const counts = records.reduce((acc, record) => {
+        const barangay = record.requester_barangay_display || record.barangay || 'Unknown Barangay';
+        acc[barangay] = (acc[barangay] || 0) + 1;
+        return acc;
+    }, {});
+
+    return Object.entries(counts)
+        .map(([barangay, count]) => ({
+            barangay,
+            count,
+            label: getRiskLabel(count, highText, mediumText, lowText),
+        }))
+        .sort((a, b) => b.count - a.count);
+}
+
+function getMostCommon(items, emptyLabel = 'No Data') {
+    const best = [...items].sort((a, b) => b.count - a.count)[0];
+    return best?.count ? best.type || best.barangay : emptyLabel;
+}
+
+function maxMetric(values) {
+    return values?.length ? Math.max(...values) : 0;
+}
+
+function toLatLngRing(ring) {
+    return ring.map(([lng, lat]) => [lat, lng]);
+}
+
+function getBoundaryMaskRings(geoJson) {
+    const feature = geoJson?.features?.[0];
+    const geometry = feature?.geometry;
+    if (!geometry) return null;
+
+    const outerWorldRing = [
+        [90, -180],
+        [90, 180],
+        [-90, 180],
+        [-90, -180],
+    ];
+
+    if (geometry.type === 'Polygon') {
+        return [outerWorldRing, ...geometry.coordinates.map(toLatLngRing)];
+    }
+
+    if (geometry.type === 'MultiPolygon') {
+        return [
+            outerWorldRing,
+            ...geometry.coordinates.flatMap((polygon) => polygon.map(toLatLngRing)),
+        ];
+    }
+
+    return null;
+}
+
+function GumacaBoundaryLayers() {
+    const map = useMap();
+
+    useEffect(() => {
+        let cancelled = false;
+        const createdLayers = [];
+
+        async function loadBoundary() {
+            const response = await fetch(GUMACA_BOUNDARY_URL);
+            const geoJson = await response.json();
+            if (cancelled) return;
+
+            if (!map.getPane('gumaca-mask')) {
+                map.createPane('gumaca-mask');
+                map.getPane('gumaca-mask').style.zIndex = 430;
+            }
+            if (!map.getPane('gumaca-boundary')) {
+                map.createPane('gumaca-boundary');
+                map.getPane('gumaca-boundary').style.zIndex = 460;
+            }
+            if (!map.getPane('gumaca-labels')) {
+                map.createPane('gumaca-labels');
+                map.getPane('gumaca-labels').style.zIndex = 470;
+            }
+
+            const maskRings = getBoundaryMaskRings(geoJson);
+            if (maskRings) {
+                const maskLayer = L.polygon(maskRings, {
+                    pane: 'gumaca-mask',
+                    stroke: false,
+                    fillColor: '#ffffff',
+                    fillOpacity: 0.12,
+                    fillRule: 'evenodd',
+                    interactive: false,
+                }).addTo(map);
+                createdLayers.push(maskLayer);
+            }
+
+            const boundaryLayer = L.geoJSON(geoJson, {
+                pane: 'gumaca-boundary',
+                style: {
+                    color: '#000',
+                    weight: 3,
+                    dashArray: '6,4',
+                    fillColor: 'transparent',
+                    fillOpacity: 0,
+                },
+                onEachFeature: (feature, layer) => {
+                    const props = feature.properties || {};
+                    const isBarangay = props.admin_level === '10' || props.place === 'barangay';
+                    if (isBarangay && props.name) {
+                        layer.bindTooltip(props.name, {
+                            permanent: true,
+                            direction: 'center',
+                            pane: 'gumaca-labels',
+                            className: 'barangay-map-label',
+                        });
+                    }
+                },
+            }).addTo(map);
+            createdLayers.push(boundaryLayer);
+
+            const boundaryBounds = boundaryLayer.getBounds();
+            map.fitBounds(boundaryBounds, { padding: [20, 20] });
+            map.setMaxBounds(boundaryBounds);
+            map.options.maxBoundsViscosity = 1;
+        }
+
+        loadBoundary().catch(() => {
+            if (cancelled) return;
+            map.fitBounds(GUMACA_BOUNDS, { padding: [20, 20] });
+            map.setMaxBounds(GUMACA_BOUNDS);
+            map.options.maxBoundsViscosity = 1;
+        });
+
+        return () => {
+            cancelled = true;
+            createdLayers.forEach((layer) => {
+                map.removeLayer(layer);
+            });
+        };
+    }, [map]);
+
+    return null;
+}
+
+function HeatmapLayer({ points }) {
+    const map = useMap();
+
+    useEffect(() => {
+        if (!points.length || !L.heatLayer) return undefined;
+
+        const layer = L.heatLayer(points, {
+            radius: 34,
+            blur: 22,
+            maxZoom: 14,
+            gradient: {
+                0.2: '#22c55e',
+                0.55: '#f97316',
+                1: '#dc2626',
+            },
+        }).addTo(map);
+
+        return () => {
+            map.removeLayer(layer);
+        };
+    }, [map, points]);
+
+    return null;
+}
+
+function MiniLineChart({ data, color = '#2563eb' }) {
+    const values = data.length ? data.map((item) => item.total) : [0];
+    const maxValue = Math.max(...values, 1);
+    const width = 600;
+    const height = 240;
+    const points = data.map((item, index) => {
+        const x = 54 + ((width - 92) / Math.max(data.length - 1, 1)) * index;
+        const y = height - 42 - ((height - 82) * item.total) / maxValue;
+        return { ...item, x, y };
+    });
+    const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+
+    return (
+        <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto' }}>
+            <rect x="0" y="0" width={width} height={height} rx="18" fill="#f8fbff" />
+            <path d="M54 28 L54 198 L566 198" fill="none" stroke="#d8e2ef" strokeWidth="1" />
+            {path && <path d={path} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
+            {points.map((point) => (
+                <g key={point.month}>
+                    <circle cx={point.x} cy={point.y} r="5" fill={color} />
+                    <text x={point.x} y="218" textAnchor="middle" fontSize="11" fill="#64748b">{point.month.slice(5)}</text>
+                </g>
+            ))}
+        </svg>
+    );
+}
+
+function HorizontalBars({ data, color = '#2563eb' }) {
+    const maxValue = Math.max(...data.map((item) => item.count), 1);
+    return (
+        <div style={{ display: 'grid', gap: '0.85rem' }}>
+            {data.map((item) => (
+                <div key={item.type}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', marginBottom: '0.35rem', color: '#334155', fontWeight: 600 }}>
+                        <span>{item.type}</span>
+                        <span>{item.count}</span>
+                    </div>
+                    <div style={{ height: '10px', background: '#e8eef7', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div style={{ width: `${(item.count / maxValue) * 100}%`, height: '100%', background: color, borderRadius: '999px' }} />
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function AnalyticsKpiCards({ items }) {
+    return (
+        <div className="analytics-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
+            {items.map((item) => (
+                <div key={item.label} style={{
+                    background: '#f8fbff',
+                    borderRadius: '14px',
+                    padding: '1.2rem 1.5rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    border: '1px solid #e8eff9',
+                    minHeight: '100px',
+                    gap: '1rem',
+                }}>
+                    <strong>{item.value}</strong>
+                    <span>{item.label}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -42,6 +382,12 @@ export default function AdminDashboard() {
     const [uploadRequestId, setUploadRequestId] = useState('');
     const [uploadStatus, setUploadStatus] = useState('');
     const [uploading, setUploading] = useState(false);
+    const [analyticsTab, setAnalyticsTab] = useState('requests');
+    const [generatedAdvisory, setGeneratedAdvisory] = useState('');
+    const [weatherForecast, setWeatherForecast] = useState(null);
+    const [accidentAnalytics, setAccidentAnalytics] = useState(null);
+    const [disasterAnalytics, setDisasterAnalytics] = useState(null);
+    const [predictiveAdvisory, setPredictiveAdvisory] = useState(null);
 
     useEffect(() => {
         if (token) {
@@ -55,6 +401,15 @@ export default function AdminDashboard() {
         }
     }, [requests, uploadRequestId]);
 
+    useEffect(() => {
+        if (analyticsTab !== 'disasters' || weatherForecast) return;
+
+        fetch('https://api.open-meteo.com/v1/forecast?latitude=13.9215&longitude=122.1015&daily=precipitation_probability_max,precipitation_sum,wind_gusts_10m_max&forecast_days=3&timezone=Asia%2FManila')
+            .then((response) => response.json())
+            .then((data) => setWeatherForecast(data.daily || null))
+            .catch(() => setWeatherForecast({ unavailable: true }));
+    }, [analyticsTab, weatherForecast]);
+
     const handleLogout = () => {
         localStorage.removeItem('adminAccessToken');
         localStorage.removeItem('adminRefreshToken');
@@ -66,7 +421,7 @@ export default function AdminDashboard() {
         setLoading(true);
         setError('');
         try {
-            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes] = await Promise.all([
+            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes, accidentRes, disasterRes, advisoryRes] = await Promise.all([
                 api.get('/requests/?page_size=10&ordering=-submitted_at'),
                 api.get('/requests/?page_size=1&status=pending'),
                 api.get('/requests/?page_size=1&status=approved'),
@@ -77,6 +432,9 @@ export default function AdminDashboard() {
                 api.get('/dashboard/stats/'),
                 api.get('/activity-logs/?page_size=10'),
                 api.get('/attachments/?page_size=100&ordering=-attachment_id'),
+                api.get('/analytics/accidents/'),
+                api.get('/analytics/disasters/'),
+                api.get('/analytics/disasters/predictive-advisory/'),
             ]);
 
             setRequests(requestRes.data.results);
@@ -104,6 +462,9 @@ export default function AdminDashboard() {
             setMonthlyOverview(monthlyRes.data);
             setGeoData(dashboardRes.data.geo_data || []);
             setLogs(logsRes.data.results);
+            setAccidentAnalytics(accidentRes.data);
+            setDisasterAnalytics(disasterRes.data);
+            setPredictiveAdvisory(advisoryRes.data);
         } catch (err) {
             if (err.response?.status === 401) {
                 handleLogout();
@@ -354,28 +715,6 @@ export default function AdminDashboard() {
         return `${baseUrl}/media/${path}`;
     };
 
-    const getRequestGeoBounds = (points) => {
-        if (!points.length) return null;
-        const latitudes = points.map((point) => Number(point.latitude));
-        const longitudes = points.map((point) => Number(point.longitude));
-        const minLat = Math.min(...latitudes);
-        const maxLat = Math.max(...latitudes);
-        const minLng = Math.min(...longitudes);
-        const maxLng = Math.max(...longitudes);
-        return { minLat, maxLat, minLng, maxLng };
-    };
-
-    const MapBounds = ({ bounds }) => {
-        const map = useMap();
-        useEffect(() => {
-            if (!bounds) return;
-            map.fitBounds([[bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng]], {
-                padding: [40, 40],
-            });
-        }, [map, bounds]);
-        return null;
-    };
-
     const renderAnalyticsSection = () => {
         if (loading) {
             return <p>Loading analytics…</p>;
@@ -383,24 +722,195 @@ export default function AdminDashboard() {
 
         const pieSegments = getStatusPieSegments();
         const statusTotal = statistics.pending + statistics.approved + statistics.rejected;
-        const bounds = getRequestGeoBounds(geoData);
+        const markerData = (geoData || []).map((point, index) => ({
+            ...point,
+            markerPosition: getMarkerCoordinate(point, index),
+        }));
+        const emptyAnalytics = {
+            cards: {},
+            monthly: [],
+            heatmap: [],
+            type_distribution: [],
+            barangays: [],
+            severity_distribution: [],
+        };
+        const accidentData = accidentAnalytics || emptyAnalytics;
+        const disasterData = disasterAnalytics || emptyAnalytics;
+        const advisoryData = predictiveAdvisory || {};
+        const advisoryBarangays = advisoryData.affected_barangays || [];
+        const maxRainChance = maxMetric(weatherForecast?.precipitation_probability_max);
+        const maxRainfall = maxMetric(weatherForecast?.precipitation_sum);
+        const maxWindGust = maxMetric(weatherForecast?.wind_gusts_10m_max);
+        const advisoryRisk = advisoryData.risk_level || 'Low';
+        const advisoryConfidence = advisoryData.confidence_score || 0;
+        const commonDisaster = advisoryData.disaster_type || disasterData.cards?.most_common_disaster || 'Flood';
+        const renderAnalyticsTabs = () => (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1rem' }}>
+                {[
+                    { key: 'requests', label: 'Requests' },
+                    { key: 'accidents', label: 'Accidents' },
+                    { key: 'disasters', label: 'Disasters' },
+                ].map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setAnalyticsTab(tab.key)}
+                        style={{
+                            padding: '0.7rem 1rem',
+                            borderRadius: '999px',
+                            border: analyticsTab === tab.key ? '1px solid #0563c1' : '1px solid #dbe6f3',
+                            background: analyticsTab === tab.key ? '#0563c1' : '#fff',
+                            color: analyticsTab === tab.key ? '#fff' : '#334155',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                        }}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+        );
+        const renderHeatmap = (title, heatmapPoints) => (
+            <div style={panelStyle}>
+                <h3>{title}</h3>
+                <div style={{ height: '420px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
+                    <MapContainer
+                        center={GUMACA_CENTER}
+                        zoom={12}
+                        style={{ height: '100%', width: '100%' }}
+                        scrollWheelZoom={false}
+                        maxBounds={GUMACA_BOUNDS}
+                        maxBoundsViscosity={1}
+                        minZoom={11}
+                    >
+                        <TileLayer
+                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+                        <GumacaBoundaryLayers />
+                        <HeatmapLayer points={(heatmapPoints || []).map((point) => [point.lat, point.lng, point.intensity || 0.85])} />
+                    </MapContainer>
+                </div>
+            </div>
+        );
+        const renderRankings = (title, items, countLabel, badgeLabel) => (
+            <div style={panelStyle}>
+                <h3>{title}</h3>
+                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                    {(items.length ? items : [{ barangay: 'No Gumaca records yet', count: 0, label: 'Low' }]).slice(0, 6).map((item, idx) => (
+                        <div key={`${item.barangay}-${idx}`} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.75rem', alignItems: 'center', padding: '0.8rem', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px' }}>
+                            <strong style={{ color: '#1f2937' }}>{item.barangay}</strong>
+                            <span style={{ color: '#64748b' }}>{countLabel}: {item.count}</span>
+                            <span style={{ padding: '0.25rem 0.55rem', borderRadius: '999px', background: item.label.includes('High') ? '#fee2e2' : item.label.includes('Medium') ? '#ffedd5' : '#dcfce7', color: '#1f2937', fontSize: '0.8rem', fontWeight: 700 }}>{item.label || badgeLabel}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+        const renderIncidentAnalytics = (kind) => {
+            const isAccident = kind === 'accidents';
+            const data = isAccident ? accidentData : disasterData;
+            const cards = data.cards || {};
+            const typeData = data.type_distribution || [];
+            const rankedBarangays = data.barangays || [];
+            const severityData = data.severity_distribution || [];
+            const trendTitle = isAccident ? 'Accident Trend Analysis' : 'Disaster Trend Analysis';
+            const heatTitle = isAccident ? 'Accident Heatmap - Gumaca, Quezon' : 'Disaster Heatmap - Gumaca, Quezon';
+            const barColor = isAccident ? '#dc2626' : '#2563eb';
 
-        const mapPoints = (geoData || []).map((point, index) => {
-            const lat = Number(point.latitude);
-            const lng = Number(point.longitude);
-            if (!bounds || Number.isNaN(lat) || Number.isNaN(lng)) {
-                return null;
-            }
-            const x = bounds.minLng === bounds.maxLng
-                ? 100
-                : 40 + ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * 520;
-            const y = bounds.minLat === bounds.maxLat
-                ? 160
-                : 240 - ((lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * 180;
-            return { ...point, x, y, key: `geo-${index}` };
-        }).filter(Boolean);
+            return (
+                <div style={{ display: 'grid', gap: '1.5rem' }}>
+                    <AnalyticsKpiCards items={isAccident ? [
+                        { label: 'Total Accident Reports', value: cards.total || 0 },
+                        { label: 'Injured Persons', value: cards.injured || 0 },
+                        { label: 'Fatalities', value: cards.fatalities || 0 },
+                        { label: 'Most Common Accident Type', value: cards.most_common_type || 'No Data' },
+                        { label: 'High Risk Barangays', value: cards.high_risk_barangays || 0 },
+                    ] : [
+                        { label: 'Total Disaster Reports', value: cards.total || 0 },
+                        { label: 'Active Advisories', value: cards.active_advisories || 0 },
+                        { label: 'Affected Families', value: cards.affected_families || 0 },
+                        { label: 'Most Common Disaster', value: cards.most_common_disaster || 'No Data' },
+                        { label: 'High Risk Barangays', value: cards.high_risk_barangays || 0 },
+                    ]} />
+                    <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
+                        <div style={panelStyle}>
+                            <h3>{trendTitle}</h3>
+                            <MiniLineChart data={data.monthly || []} color={barColor} />
+                        </div>
+                        <div style={panelStyle}>
+                            <h3>{isAccident ? 'Accident Type Distribution' : 'Disaster Type Distribution'}</h3>
+                            <HorizontalBars data={typeData} color={barColor} />
+                        </div>
+                    </div>
+                    {renderHeatmap(heatTitle, data.heatmap || [])}
+                    <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                        {renderRankings(isAccident ? 'High Risk Barangays' : 'Affected Barangays Ranking', rankedBarangays, isAccident ? 'Accident Count' : 'Disaster Count', isAccident ? 'Risk Badge' : 'Impact Level')}
+                        <div style={panelStyle}>
+                            <h3>{isAccident ? 'Accident Severity Distribution' : 'Disaster Severity Distribution'}</h3>
+                            <HorizontalBars data={severityData} color={isAccident ? '#f97316' : '#0f766e'} />
+                        </div>
+                    </div>
+                    {!isAccident && (
+                        <div style={panelStyle}>
+                            <h3>Predictive Disaster Advisory</h3>
+                            <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                                <div style={statCardStyle}><strong>{advisoryRisk}</strong><span>Risk Level</span></div>
+                                <div style={statCardStyle}><strong>{advisoryConfidence}%</strong><span>Confidence Score</span></div>
+                                <div style={statCardStyle}><strong>{advisoryData.forecast_period || 'Next 72 hours'}</strong><span>Forecast Period</span></div>
+                            </div>
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                <div style={{ background: '#f8fafc', border: '1px solid #dbe6f3', borderRadius: '12px', padding: '1rem' }}>
+                                    <strong>Weather Forecast Signal</strong>
+                                    {weatherForecast?.unavailable ? (
+                                        <p style={{ marginTop: '0.5rem', color: '#64748b' }}>Forecast data is currently unavailable.</p>
+                                    ) : (
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.75rem' }}>
+                                            <span style={{ color: '#334155' }}>Rain chance: <strong>{maxRainChance}%</strong></span>
+                                            <span style={{ color: '#334155' }}>Rainfall: <strong>{maxRainfall} mm</strong></span>
+                                            <span style={{ color: '#334155' }}>Wind gusts: <strong>{maxWindGust} km/h</strong></span>
+                                        </div>
+                                    )}
+                                </div>
+                                <div>
+                                    <strong>Potentially Affected Barangays</strong>
+                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+                                        {(advisoryBarangays.length ? advisoryBarangays : ['No barangays identified']).map((barangay) => (
+                                            <span key={barangay} style={{ padding: '0.35rem 0.7rem', borderRadius: '999px', background: '#eef2ff', color: '#1e3a8a', fontWeight: 700 }}>{barangay}</span>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong>Recommended Actions</strong>
+                                    <ul style={{ marginBottom: 0 }}>
+                                        {(advisoryData.recommended_actions || ['Publish Flood Advisory', 'Publish Rainfall Advisory', 'Update Evacuation Center Information', 'Coordinate with MDRRMO', 'Publish Emergency Hotline Information']).map((action) => <li key={action}>{action}</li>)}
+                                    </ul>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setGeneratedAdvisory(`${String(commonDisaster || 'FLOOD').toUpperCase()} ADVISORY\n\nBased on disaster trend analysis and weather information, ${advisoryBarangays.length ? `Barangays ${advisoryBarangays.join(', ')}` : 'selected barangays in Gumaca, Quezon'} are identified as potentially affected areas. Current risk level is ${advisoryRisk} with ${advisoryConfidence}% confidence. Residents are advised to monitor official announcements, prepare emergency supplies, and follow instructions from local authorities.\n\nRecommended actions: ${(advisoryData.recommended_actions || []).join('; ') || 'Coordinate with MDRRMO and publish emergency hotline information.'}`)}
+                                    style={{ ...buttonStyle, width: 'fit-content' }}
+                                >
+                                    Generate Advisory
+                                </button>
+                                {generatedAdvisory && (
+                                    <div style={{ background: '#f8fafc', border: '1px solid #dbe6f3', borderRadius: '12px', padding: '1rem', whiteSpace: 'pre-wrap', color: '#0f172a', lineHeight: 1.5 }}>
+                                        {generatedAdvisory}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
 
         return (
+            <>
+                {renderAnalyticsTabs()}
+                {analyticsTab === 'accidents' && renderIncidentAnalytics('accidents')}
+                {analyticsTab === 'disasters' && renderIncidentAnalytics('disasters')}
+                {analyticsTab === 'requests' && (
             <div style={{ display: 'grid', gap: '1.5rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
                     <div style={statCardStyle}>
@@ -566,36 +1076,43 @@ export default function AdminDashboard() {
                 </div>
 
                 <div style={panelStyle}>
-                    <h3>Gumaca - Request Distribution Map</h3>
+                    <h3>Municipality of Gumaca Reference Map</h3>
                     <div style={{ height: '520px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
                         <MapContainer
-                            center={bounds ? [(bounds.minLat + bounds.maxLat) / 2, (bounds.minLng + bounds.maxLng) / 2] : [14.2, 121.5]}
-                            zoom={bounds ? 11 : 10}
+                            center={GUMACA_CENTER}
+                            zoom={12}
                             style={{ height: '100%', width: '100%' }}
                             scrollWheelZoom={false}
+                            maxBounds={GUMACA_BOUNDS}
+                            maxBoundsViscosity={1}
+                            minZoom={11}
+                            zoomControl={true}
                         >
                             <TileLayer
                                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                             />
-                            {bounds && <MapBounds bounds={bounds} />}
-                            {(geoData || []).map((point, index) => {
-                                const lat = Number(point.latitude);
-                                const lng = Number(point.longitude);
-                                if (Number.isNaN(lat) || Number.isNaN(lng)) {
-                                    return null;
-                                }
+                            <GumacaBoundaryLayers />
+                            {markerData.map((point, index) => {
+                                const [lat, lng] = point.markerPosition;
                                 const isComplaint = (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint');
-                                const markerColor = isComplaint ? '#a855f7' : '#ff6b6b';
+                                const markerColor = isComplaint ? '#7c3aed' : '#dc2626';
+
                                 return (
                                     <CircleMarker
-                                        key={`marker-${index}`}
+                                        key={`request-marker-${point.request_id || index}`}
                                         center={[lat, lng]}
                                         radius={8}
-                                        pathOptions={{ color: markerColor, fillColor: markerColor, fillOpacity: 0.8 }}
+                                        pane="markerPane"
+                                        pathOptions={{
+                                            color: '#ffffff',
+                                            weight: 2,
+                                            fillColor: markerColor,
+                                            fillOpacity: 0.95,
+                                        }}
                                     >
                                         <Popup>
-                                            <div style={{ minWidth: '180px' }}>
+                                            <div style={{ minWidth: '180px', textAlign: 'left' }}>
                                                 <strong>{point.agency_name || point.requester_name || 'Request'}</strong>
                                                 <div style={{ marginTop: '0.25rem', fontSize: '0.85rem', color: '#64748b' }}>
                                                     {point.request_type_display || point.request_type || 'Standard Request'}
@@ -613,34 +1130,19 @@ export default function AdminDashboard() {
                             })}
                         </MapContainer>
                     </div>
-                    <div style={{ marginTop: '1rem', padding: '1rem', background: '#f0f9ff', borderRadius: '12px', border: '1px solid #e0eef9' }}>
-                        <p style={{ margin: '0 0 0.75rem 0', fontSize: '13px', color: '#0b5cff', fontWeight: '600' }}>Map Legend & Summary</p>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '10px', background: '#fff', border: '1px solid #ff6b6b40' }}>
-                                <span style={{ width: '10px', height: '10px', background: '#ff6b6b', borderRadius: '50%' }} />
-                                <div>
-                                    <div style={{ fontSize: '12px', color: '#334155' }}>Requests</div>
-                                    <div style={{ fontSize: '14px', fontWeight: '700', color: '#ff6b6b' }}>{(geoData || []).filter(p => !((p.request_type || '').toLowerCase() === 'citizen_complaint' || (p.request_type_display || '').toLowerCase().includes('complaint'))).length}</div>
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '10px', background: '#fff', border: '1px solid #a855f740' }}>
-                                <span style={{ width: '10px', height: '10px', background: '#a855f7', borderRadius: '50%' }} />
-                                <div>
-                                    <div style={{ fontSize: '12px', color: '#334155' }}>Complaints</div>
-                                    <div style={{ fontSize: '14px', fontWeight: '700', color: '#a855f7' }}>{(geoData || []).filter(p => (p.request_type || '').toLowerCase() === 'citizen_complaint' || (p.request_type_display || '').toLowerCase().includes('complaint')).length}</div>
-                                </div>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '10px', background: '#fff', border: '1px solid #0b5cff40' }}>
-                                <span style={{ width: '10px', height: '10px', background: '#0b5cff', borderRadius: '2px' }} />
-                                <div>
-                                    <div style={{ fontSize: '12px', color: '#334155' }}>Total on Map</div>
-                                    <div style={{ fontSize: '14px', fontWeight: '700', color: '#0b5cff' }}>{(geoData || []).length}</div>
-                                </div>
-                            </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', marginTop: '1rem', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                            <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#dc2626', border: '2px solid #fff', boxShadow: '0 0 0 1px #dc2626' }} />
+                            <span style={{ color: '#334155', fontWeight: '600' }}>
+                                Requests ({markerData.filter((point) => (point.request_type || '').toLowerCase() !== 'citizen_complaint' && !(point.request_type_display || '').toLowerCase().includes('complaint')).length})
+                            </span>
                         </div>
-                        <p style={{ margin: '0.75rem 0 0 0', fontSize: '11px', color: '#64748b' }}>
-                            Showing geographic distribution of requests and complaints across Gumaca municipality's 59 barangays.
-                        </p>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                            <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#7c3aed', border: '2px solid #fff', boxShadow: '0 0 0 1px #7c3aed' }} />
+                            <span style={{ color: '#334155', fontWeight: '600' }}>
+                                Complaints ({markerData.filter((point) => (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint')).length})
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -659,6 +1161,8 @@ export default function AdminDashboard() {
                     )}
                 </div>
             </div >
+                )}
+            </>
         );
     };
 
@@ -1380,20 +1884,27 @@ export default function AdminDashboard() {
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        background: 'rgba(0,0,0,0.5)',
+                        background: 'rgba(15,23,42,0.18)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 10000,
+                        padding: 'clamp(0.75rem, 3vw, 1.5rem)',
                     }}
                 >
                     <div
                         style={{
-                            width: '500px',
-                            background: '#fff',
+                            width: 'min(500px, calc(100vw - 1.5rem))',
+                            maxHeight: 'calc(100vh - 1.5rem)',
+                            overflowY: 'auto',
+                            background: 'rgba(255,255,255,0.2)',
+                            backdropFilter: 'blur(10px)',
+                            WebkitBackdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255,255,255,0.3)',
                             borderRadius: '12px',
-                            padding: '1.5rem',
-                            boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+                            padding: 'clamp(1rem, 4vw, 1.5rem)',
+                            boxShadow: '0 24px 70px rgba(15,23,42,0.28)',
+                            color: '#0f172a',
                         }}
                     >
                         <h2
@@ -1429,7 +1940,9 @@ export default function AdminDashboard() {
                                     minHeight: '100px',
                                     padding: '0.75rem',
                                     borderRadius: '8px',
-                                    border: '1px solid #e0e0e0',
+                                    border: '1px solid rgba(255,255,255,0.55)',
+                                    background: 'rgba(255,255,255,0.88)',
+                                    color: '#0f172a',
                                     fontFamily: 'inherit',
                                     fontSize: '14px',
                                     boxSizing: 'border-box',
@@ -1440,6 +1953,7 @@ export default function AdminDashboard() {
                         <div
                             style={{
                                 display: 'flex',
+                                flexWrap: 'wrap',
                                 gap: '1rem',
                                 justifyContent: 'flex-end',
                             }}

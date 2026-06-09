@@ -93,6 +93,29 @@ const publicApi = axios.create({
   },
 });
 
+async function getBrowserLocation() {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return {};
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          latitude: Number(position.coords.latitude.toFixed(6)),
+          longitude: Number(position.coords.longitude.toFixed(6)),
+        });
+      },
+      () => resolve({}),
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  });
+}
+
 export default api;
 export { publicApi };
 
@@ -132,12 +155,16 @@ export async function submitRequest({ name, email, barangay, serviceCategory, de
   }
 
   // ── Step 1: Create the Requester profile ────────────────────────────────────
+  const location = await getBrowserLocation();
+
   const requesterRes = await publicApi.post('/requesters/', {
     agency_name: name,
     contact_person: name,
     contact_number: 'N/A',   // Forms currently don't collect phone number
     email: email,
     barangay: barangay || null,
+    latitude: location.latitude,
+    longitude: location.longitude,
   });
   const requester = requesterRes.data;
 
