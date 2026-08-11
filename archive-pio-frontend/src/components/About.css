@@ -1,409 +1,552 @@
-/* HEADER */
-.about-header {
-  position: relative;
-  width: 100%;
-  height: 220px;
-  overflow: hidden;
-}
+/* ─── ABOUT PAGE — SELF-CONTAINED STYLES ────────────────────────────────────
+   All design tokens are declared locally so this file works in any project.
+   ─────────────────────────────────────────────────────────────────────────── */
 
-.about-bg-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400&family=Lato:wght@300;400;600;700&display=swap');
 
-.about-overlay-content {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding-left: 70px !important;
-  /* 👈 Idagdag ito para umurong pakanan (Gaya ng 70px alignment sa Home/Contact) */
+/* ── LOCAL DESIGN TOKENS ─────────────────────────────────────────────────── */
+.about-page,
+.about-page * {
   box-sizing: border-box;
-  /* Tinitiyak na hindi masisira ang kabuuang lapad */
 }
 
-.about-page .page-header {
-  background-position: left center;
-  background-size: cover;
+.about-page {
+  /* Colors */
+  --about-maroon: #7b1a1a;
+  --about-maroon-dark: #4a0e0e;
+  --about-maroon-light: #9e2a2a;
+  --about-gold: #c9a84c;
+  --about-gold-light: #e0c06a;
+  --about-bg: #f9f7f4;
+  --about-surface: #ffffff;
+  --about-border: #e5ddd5;
+  --about-text: #1a1010;
+  --about-text-muted: #6b5f5f;
+  --about-secondary-bg: #f3f0eb;
+
+  /* Shadows */
+  --about-shadow-card: 0 2px 16px -2px rgba(123, 26, 26, 0.10), 0 1px 4px rgba(0, 0, 0, 0.05);
+  --about-shadow-elevated: 0 8px 32px -6px rgba(123, 26, 26, 0.18), 0 3px 10px rgba(0, 0, 0, 0.08);
+
+  background: var(--about-bg);
+  font-family: 'Lato', system-ui, sans-serif;
+  color: var(--about-text);
 }
 
-.about-page .page-header::before {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.7) 35%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0.05) 100%);
-}
-
-.about-page .page-header-logo {
-  display: none;
-}
-
-.about-page .page-header-brand {
-  align-items: flex-start;
-}
-
-.about-page .page-header-text {
-  text-align: left;
-}
-
-.about-page .page-header-text h2 {
-  font-size: 42px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.about-page .page-header-text h4 {
+/* ── UTILITY: SECTION DIVIDER ────────────────────────────────────────────── */
+.about-page .section-divider {
+  width: 56px;
+  height: 3px;
+  background: var(--about-gold);
+  border-radius: 2px;
   display: block;
-  margin-top: 10px;
-  color: #000;
-}
-
-.logo-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  margin-left: 60px;
-}
-
-.header-logo {
-  width: 150px;
-}
-
-.logo-text_about {
-  color: white;
-}
-
-.logo-text_about h2 {
-  font-size: 45px !important;
-  margin: 0;
-  color: white;
-}
-
-.logo-text_about h4 {
-  font-size: 18px;
-  margin-top: 5px;
-}
-
-/* MAIN CONTENT WRAPPER */
-.about-content {
-  background: #ffffff;
-  padding: 50px 0;
-}
-
-.about-wrapper {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-/* TOP SECTION: MUNICIPAL PROFILE */
-.about-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Itulak ang text sa kaliwa at image sa kanan */
-  gap: 40px;
-  /* Space sa pagitan ng text at image para hindi dikit */
-  width: 100%;
-  padding: 40px 100px;
-  /* Margin sa loob para hindi dikit sa edge ng screen */
-}
-
-.about-left {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.main-profile-title {
-  color: #000;
-  font-size: 52px;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: 24px;
-  text-align: left;
-}
-
-.profile-desc {
-  font-size: 26px;
-  /* Lakihan ang font size ng quote */
-  line-height: 1.4;
-  color: #333;
-  text-align: center;
-  /* I-center ang description base sa image */
-  max-width: 500px;
-  /* Limitahan ang lapad para mag-wrap ang text */
   margin: 0 auto;
-  /* I-center ang buong block ng p tag */
 }
 
-.about-right {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
+/* ── HERO ─────────────────────────────────────────────────────────────────── */
+.contact-hero {
+  position: relative;
+  background: linear-gradient(135deg, #1b2a4a 0%, #314a7a 50%, #7b1a1a 100%);
+  padding: 3.5rem 2.5rem 3rem;
+  overflow: hidden;
 }
 
-.main-rect-img {
-  width: 100%;
-  max-width: 650px;
-  /* Limitahan ang laki ng image */
-  height: 400px;
-  object-fit: cover;
-  border-radius: 30px;
-  /* Rounded corners gaya ng sa request mo */
+.contact-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(155, 28, 46, 0.25) 0%, transparent 60%),
+    radial-gradient(circle at 80% 20%, rgba(212, 160, 23, 0.12) 0%, transparent 50%);
+  pointer-events: none;
 }
 
-/* CARDS */
-.about-cards {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 100px;
-  margin-bottom: 80px;
+.contact-hero::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #c9a84c, #e0c06a, #c9a84c);
 }
 
-.card {
-  flex: 1;
-  background: #f4f4f9;
-  padding: 20px 25px;
-  border-radius: 15px;
-  border: 1px solid #000;
+.contact-hero .hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 1280px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.contact-hero .hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(201, 168, 76, 0.2);
+  border: 1px solid rgba(201, 168, 76, 0.4);
+  color: #e0c06a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  margin-bottom: 1rem;
+}
+
+.contact-hero .hero-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-weight: 900;
+  color: white;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin-bottom: 0.85rem;
+}
+
+.contact-hero .hero-title span {
+  color: #c9a84c;
+}
+
+.contact-hero .hero-subtitle {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 1rem;
+  line-height: 1.75;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* ── SECTION LABEL ────────────────────────────────────────────────────────── */
+.about-section-label {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  /* Left aligned text sa loob */
-}
-
-.card p {
-  font-size: 14px;
-  margin-bottom: 5px;
-  color: #555;
-}
-
-.card h4 {
-  font-size: 18px;
-  color: #b11a29;
-  margin: 0;
-  font-weight: 800;
-}
-
-/* MISSION & VISION */
-.mission-vision {
-  padding: 0 100px;
-  text-align: center;
-  margin-bottom: 80px;
-}
-
-.mv-line {
-  height: 2px;
-  background: #000;
-  margin: 20px 0;
-}
-
-.mission-vision h2 {
-  color: #b11a29;
-  font-size: 32px;
-  font-weight: 800;
-}
-
-.mv-boxes {
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  margin-top: 30px;
-}
-
-.mv-box {
-  width: 450px;
-  height: 500px;
-  background: #e0e0e6;
-  border-radius: 25px;
-  border: 1px solid #333;
-}
-
-/* Image template inside mission/vision boxes */
-.mv-box {
-  overflow: hidden;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-}
-
-.mv-image-template {
-  width: 100%;
-  height: 100%;
-  display: block;
-  position: relative;
-  background: transparent;
-}
-
-.mv-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  border-radius: 25px;
-}
-
-/* TOWN PROFILE SECTIONS */
-.town-title {
-  text-align: left;
-  color: #000;
-  font-size: 46px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 40px;
 }
 
-.town-section {
-  padding: 0 100px;
-  margin-bottom: 120px;
-  /* Dinagdagan para hindi dikit sa susunod na topic */
+.about-section-label h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.4rem, 3vw, 1.875rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--about-maroon);
+  margin: 0;
 }
 
-.town-content {
+/* ── PIO SECTION ──────────────────────────────────────────────────────────── */
+.about-pio-section {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 80px 48px;
   display: flex;
-  align-items: flex-start;
-  /* Baguhin mula center para pantay sa taas ang text at image */
-  gap: 80px;
-  /* Lakihan ang space sa pagitan ng text at image */
-}
-
-.town-left {
-  flex: 1;
-}
-
-.section-title-red {
-  color: #b11a29;
-  font-size: 32px;
-  font-weight: 800;
-  margin-bottom: 20px;
-  text-align: left;
-}
-
-.town-left p {
-  font-size: 17px;
-  line-height: 1.6;
-  margin-bottom: 25px;
-  /* 🔥 Ito ang maglalagay ng spacing sa bawat paragraph */
-  color: #333;
-  text-align: left;
-}
-
-/* Para hindi sobra ang space sa huling paragraph */
-.town-left p:last-child {
-  margin-bottom: 0;
-}
-
-.town-right {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
-  /* Itulak pakanan */
-}
-
-.town-right img {
-  /* Itakda mo dito ang saktong sukat na gusto mo (e.g., 450px by 300px) */
-  width: 450px !important;
-  /* 🔥 Specific width */
-  height: 300px !important;
-  /* 🔥 Specific height */
-
-  object-fit: cover;
-  /* 🔥 Ito ang sikreto para hindi madi-distort ang image kahit maliit o malaki ang orig file */
-  border-radius: 20px;
-  /* Panatilihin ang rounded corners */
-  display: block;
-  /* Para walang inline spacing issues */
-}
-
-.town-section {
-  padding: 0 100px;
-  margin-bottom: 60px;
-  /* Bawasan konti ang gap sa pagitan ng sections kung masyadong malayo */
-}
-
-.rounded-town-img {
-  width: 100%;
-  max-width: 500px;
-  height: 350px;
-  object-fit: cover;
-  border-radius: 20px;
-}
-
-/* 1. Main Row Wrapper - Inaayos ang pagkaka-align ng text at image */
-.about-main-GPIO {
-  display: flex;
+  flex-direction: column;
+  gap: 40px;
   align-items: center;
-  justify-content: space-between;
-  padding: 60px 100px;
-  /* Pantay sa padding ng ibang town-sections (100px left/right) */
-  gap: 80px;
-  /* Malawak na space sa pagitan ng text at image para hindi dikit */
-  width: 100%;
 }
 
-/* 2. Left Column (Text Container) */
-.about-left-GPIO {
+.about-pio-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-pio-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--about-gold);
+  margin-bottom: 12px;
+  font-family: 'Lato', sans-serif;
+  display: block;
+}
+
+.about-pio-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--about-maroon);
+  line-height: 1.15;
+  margin: 0 0 20px;
+}
+
+.about-pio-divider {
+  width: 56px;
+  height: 2px;
+  background: var(--about-gold);
+  border-radius: 2px;
+  margin-bottom: 24px;
+}
+
+.about-pio-quote {
+  font-size: 1.05rem;
+  font-style: italic;
+  line-height: 1.7;
+  color: var(--about-text-muted);
+  border-left: 3px solid var(--about-maroon);
+  padding-left: 16px;
+  margin: 0;
+}
+
+.about-pio-image-wrap {
+  width: 100%;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.about-pio-image-wrap img {
+  width: 100%;
+  height: 320px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: var(--about-shadow-elevated);
+  display: block;
+}
+
+.about-pio-image-accent {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 64px;
+  height: 4px;
+  background: var(--about-gold);
+  border-radius: 2px;
+}
+
+/* ── MISSION & VISION ─────────────────────────────────────────────────────── */
+.about-mv-section {
+  background: var(--about-secondary-bg);
+  padding: 80px 48px;
+}
+
+.about-mv-section-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.about-mv-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.about-mv-card {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--about-shadow-card);
+  background: var(--about-surface);
+  border: 1px solid var(--about-border);
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
-/* 3. Title Style - Gumaca Public Information Office */
-.main-profile-title-GPIO {
-  color: #000;
-  font-size: 46px;
+.about-mv-card-header {
+  padding: 18px 24px;
+  text-align: center;
+}
+
+.about-mv-card-header.mission {
+  background: var(--about-maroon);
+}
+
+.about-mv-card-header.vision {
+  background: var(--about-gold);
+}
+
+.about-mv-card-header h3 {
+  color: #ffffff;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
-  line-height: 1.1;
-  margin-bottom: 30px;
-  text-align: left;
+  margin: 0;
 }
 
-/* 4. Description Style - Ang Quote Text */
-.profile-desc-GPIO {
-  font-size: 20px;
-  /* Mas malaki ng kaunti sa regular text para lumutang bilang quote */
-  line-height: 1.6;
-  /* Swabeng space sa pagitan ng mga linya ng text */
-  color: #333333;
-  /* Madilim na gray para madaling basahin */
-  text-align: left;
-  /* Naka-align sa kaliwa */
-  font-style: italic;
-  /* Naka-italic dahil ito ay isang direct statement/quote */
-  max-width: 550px;
-  /* Nililimitahan ang haba para maganda ang bagsak ng salita */
-}
-
-/* 5. Right Column (Image Container) */
-.about-right-GPIO {
-  flex: 1;
+.about-mission-list {
+  list-style: none;
+  margin: 0;
+  padding: 24px;
   display: flex;
-  justify-content: flex-end;
-  /* Itinutulak ang picture pakanan para dikit sa edge ng grid */
+  flex-direction: column;
+  gap: 14px;
 }
 
-/* 6. Image Style - Ang mismong picture box */
-.about-main-GPIO .main-rect-img {
-  width: 450px !important;
-  /* Nakapako ang sukat sa lapad ng iba pang images sa page */
-  height: 300px !important;
-  /* Nakapako ang sukat sa taas ng iba pang images sa page */
+.about-mission-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--about-text);
+}
+
+.about-mission-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--about-maroon);
+  width: 16px;
+  height: 16px;
+}
+
+.about-vision-body {
+  padding: 28px 24px;
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.about-vision-body blockquote {
+  font-size: 15px;
+  line-height: 1.8;
+  text-align: center;
+  font-style: italic;
+  color: var(--about-text-muted);
+  margin: 0;
+}
+
+/* ── MUNICIPAL PROFILE ────────────────────────────────────────────────────── */
+.about-municipal-section {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 80px 48px;
+}
+
+.about-municipal-top {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+
+.about-municipal-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-municipal-image-wrap {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.about-municipal-image-wrap img {
+  width: 100%;
+  height: 320px;
   object-fit: cover;
-  /* Pinapanatili ang ratio ng mukha ng picture para hindi bansot */
-  border-radius: 20px;
-  /* Swabeng kurbada ng kanto, tugma sa .rounded-town-img nung iba */
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  /* Banayad na anino sa ilalim */
+  border-radius: 16px;
+  box-shadow: var(--about-shadow-elevated);
   display: block;
+}
+
+.about-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.about-stat-card {
+  background: var(--about-surface);
+  border: 1px solid var(--about-border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--about-shadow-card);
+}
+
+.about-stat-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(123, 26, 26, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--about-maroon);
+}
+
+.about-stat-icon-wrap svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--about-maroon);
+}
+
+.about-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--about-text-muted);
+  margin-bottom: 4px;
+  font-family: 'Lato', sans-serif;
+  display: block;
+}
+
+.about-stat-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--about-maroon);
+}
+
+/* ── TOWN PROFILE ─────────────────────────────────────────────────────────── */
+.about-town-section {
+  background: var(--about-secondary-bg);
+  padding: 80px 48px;
+}
+
+.about-town-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.about-town-item {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  align-items: center;
+  padding: 40px 0;
+  border-bottom: 1px solid var(--about-border);
+}
+
+.about-town-item-image {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.about-town-item-image img {
+  width: 100%;
+  border-radius: 16px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  box-shadow: var(--about-shadow-elevated);
+  display: block;
+}
+
+.about-town-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.about-town-item-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.about-town-item-accent-bar {
+  width: 4px;
+  height: 32px;
+  background: var(--about-gold);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.about-town-item-title-row h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.2rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  color: var(--about-maroon);
+  margin: 0;
+}
+
+.about-town-item-para {
+  font-size: 14px;
+  line-height: 1.78;
+  color: var(--about-text-muted);
+  margin: 0 0 12px;
+}
+
+.about-town-item-para:last-child {
+  margin-bottom: 0;
+}
+
+/* ── RESPONSIVE ───────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .about-pio-section {
+    flex-direction: row;
+    gap: 64px;
+  }
+
+  .about-pio-image-wrap {
+    width: 420px;
+  }
+
+  .about-pio-image-wrap img {
+    height: 340px;
+  }
+
+  .about-mv-cards {
+    flex-direction: row;
+  }
+
+  .about-municipal-top {
+    flex-direction: row;
+    gap: 64px;
+  }
+
+  .about-municipal-image-wrap {
+    width: 420px;
+  }
+
+  .about-municipal-image-wrap img {
+    height: 340px;
+  }
+
+  .about-stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .about-town-item {
+    flex-direction: row;
+    gap: 48px;
+  }
+
+  .about-town-item.reverse {
+    flex-direction: row-reverse;
+  }
+
+  .about-town-item-image {
+    width: 40%;
+  }
+}
+
+@media (max-width: 640px) {
+  .about-hero {
+    padding: 52px 24px 48px;
+  }
+
+  .about-pio-section,
+  .about-mv-section,
+  .about-municipal-section,
+  .about-town-section {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .about-mv-section,
+  .about-town-section {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .about-pio-section,
+  .about-municipal-section {
+    padding-top: 48px;
+    padding-bottom: 48px;
+  }
+
+  .about-hero-title {
+    gap: 10px;
+  }
 }

@@ -1,202 +1,649 @@
-/* RESET & LAYOUT */
-.services-page {
-  background-color: #ffffff;
-  width: 100%;
+/* ===========================
+   PIO SERVICES – Design Tokens
+   =========================== */
+:root {
+  --pio-crimson: #9B1C2E;
+  --pio-crimson-dark: #6D1220;
+  --pio-crimson-light: #C22A41;
+  --pio-navy: #1B2A4A;
+  --pio-navy-light: #253560;
+  --pio-gold: #D4A017;
+  --pio-gold-light: #F0C040;
+  --pio-bg: #F5F6FA;
+  --pio-surface: #FFFFFF;
+  --pio-text-primary: #1B2A4A;
+  --pio-text-secondary: #5A6880;
+  --pio-text-muted: #8A95A5;
+  --pio-border: #E2E8F0;
+  --pio-shadow-sm: 0 2px 8px rgba(27, 42, 74, 0.08);
+  --pio-shadow-md: 0 6px 24px rgba(27, 42, 74, 0.12);
+  --pio-shadow-lg: 0 16px 48px rgba(155, 28, 46, 0.18);
+  --pio-radius: 14px;
+  --pio-transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.services-content-wrapper {
-  padding: 60px 0;
+/* ===========================
+     ANNOUNCEMENT BAR
+     =========================== */
+.pio-announce-bar {
+  background: var(--pio-navy);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  padding: 0.4rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-/* CONTAINER */
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px;
+.pio-announce-bar .announce-text {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* HEADER BANNER SECTION */
-.services-header {
-  position: relative;
-  width: 100%;
-  height: 220px;
+.pio-announce-bar .announce-badge {
+  background: var(--pio-gold);
+  color: var(--pio-navy);
+  font-weight: 700;
+  font-size: 0.65rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pio-announce-bar .announce-datetime {
+  font-size: 0.72rem;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===========================
+     HEADER
+     =========================== */
+.pio-header {
+  background: var(--pio-crimson);
+  padding: 0.85rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 4px 20px rgba(109, 18, 32, 0.35);
+}
+
+.pio-header .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-decoration: none;
+}
+
+.pio-header .brand-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  object-fit: cover;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
-.services-bg-img {
+.pio-header .brand-logo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.services-overlay-content {
+.pio-header .brand-text .name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.pio-header .brand-text .province {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pio-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pio-nav .nav-link {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  transition: var(--pio-transition);
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+
+.pio-nav .nav-link:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pio-nav .nav-link.active {
+  color: var(--pio-gold-light);
+  background: rgba(212, 160, 23, 0.15);
+  border: 1px solid rgba(212, 160, 23, 0.35);
+}
+
+/* ===========================
+     HERO BANNER
+     =========================== */
+.pio-hero {
+  position: relative;
+  background: linear-gradient(135deg, var(--pio-navy) 0%, var(--pio-navy-light) 50%, var(--pio-crimson-dark) 100%);
+  padding: 3.5rem 2.5rem 3rem;
+  overflow: hidden;
+}
+
+.pio-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(155, 28, 46, 0.25) 0%, transparent 60%),
+    radial-gradient(circle at 80% 20%, rgba(212, 160, 23, 0.12) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.pio-hero::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--pio-gold), var(--pio-crimson-light), var(--pio-gold));
+}
+
+.pio-hero .hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 900px;
+}
+
+.pio-hero .hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(212, 160, 23, 0.2);
+  border: 1px solid rgba(212, 160, 23, 0.4);
+  color: var(--pio-gold-light);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  margin-bottom: 1rem;
+}
+
+.pio-hero .hero-title {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
+  color: white;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 0.75rem;
+}
+
+.pio-hero .hero-title span {
+  color: var(--pio-gold-light);
+}
+
+.pio-hero .hero-subtitle {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.02em;
+  max-width: 500px;
+}
+
+/* ===========================
+     SERVICES SECTION
+     =========================== */
+.pio-services-section {
+  background: var(--pio-bg);
+  padding: 3.5rem 2.5rem 4rem;
+  min-height: 60vh;
+}
+
+.pio-services-section .section-header {
+  text-align: center;
+  margin-bottom: 2.75rem;
+}
+
+.pio-services-section .section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pio-crimson);
+  margin-bottom: 0.6rem;
+}
+
+.pio-services-section .section-eyebrow::before,
+.pio-services-section .section-eyebrow::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  background: var(--pio-crimson);
+  border-radius: 2px;
+}
+
+.pio-services-section .section-title {
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 800;
+  color: var(--pio-text-primary);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.5rem;
+}
+
+.pio-services-section .section-desc {
+  font-size: 0.9rem;
+  color: var(--pio-text-secondary);
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+/* ===========================
+     SERVICES GRID
+     =========================== */
+.pio-services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+  .pio-services-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 580px) {
+  .pio-services-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pio-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .pio-header .brand-text .name {
+    font-size: 0.85rem;
+  }
+
+  .pio-hero {
+    padding: 2.5rem 1.25rem 2rem;
+  }
+
+  .pio-services-section {
+    padding: 2.5rem 1.25rem 3rem;
+  }
+
+  .pio-nav {
+    display: none;
+  }
+
+  .pio-footer .footer-inner {
+    flex-direction: column !important;
+    text-align: center;
+    gap: 1.25rem;
+  }
+
+  .pio-footer .footer-contact {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
+/* ===========================
+     SERVICE CARD
+     =========================== */
+.pio-card {
+  background: var(--pio-surface);
+  border-radius: var(--pio-radius);
+  border: 1px solid var(--pio-border);
+  box-shadow: var(--pio-shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: var(--pio-transition);
+  cursor: pointer;
+  position: relative;
+}
+
+.pio-card::before {
+  content: "";
   position: absolute;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding: 0 70px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--pio-crimson), var(--pio-gold));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.logo-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+.pio-card:hover {
+  box-shadow: var(--pio-shadow-lg);
+  transform: translateY(-5px);
+  border-color: rgba(155, 28, 46, 0.2);
 }
 
-.header-logo {
-  width: 120px;
-  height: auto;
+.pio-card:hover::before {
+  transform: scaleX(1);
 }
 
-.logo-text-services {
-  color: white;
-}
-
-.logo-text-services h2 {
-  font-size: 45px !important;
-  margin: 0;
-  color: white;
-  font-weight: bold;
-}
-
-.logo-text-services h4 {
-  font-size: 16px;
-  margin-top: 5px;
-  font-weight: normal;
-}
-
-/* MAIN SECTION STYLES */
-.request-services-section {
-  text-align: center;
-  width: 100%;
-}
-
-.services-main-title {
-  color: #b11a29;
-  font-size: 36px;
-  font-weight: bold;
-  margin-bottom: 50px;
-}
-
-/* CARDS GRID SYSTEM */
-.services-cards-grid {
-  display: flex;
-  justify-content: center;
-  gap: 35px 30px;
-  /* 35px patayo, 30px pahiga */
-  flex-wrap: wrap;
-  margin-bottom: 50px;
-}
-
-/* INDIVIDUAL SERVICE CARD */
-.service-card-item {
-  width: 320px;
-  height: 340px;
-  border: 2px solid #000000;
-  border-radius: 20px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: white;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-
-  /* Swabe at banayad na animation para sa paggalaw */
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-/* 🔥 EFFECT KAPAG TINAPATAN NG CURSOR ANG CARD */
-.service-card-item:hover {
-  transform: translateY(-10px);
-  /* Aangat ng 10px pataas */
-  box-shadow: 0 15px 25px rgba(0, 0, 0, 0.15);
-  /* Mas malalim na anino */
-}
-
-/* Puting bahagi sa itaas ng card */
-.service-card-top {
+.pio-card .card-image-wrap {
   flex: 1;
-  background-color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  background: linear-gradient(145deg, #fafbfd 0%, #f0f4fa 100%);
+  position: relative;
+  min-height: 180px;
   overflow: hidden;
 }
 
-.service-card-top img {
+.pio-card .card-service-image {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
+  transition: transform 0.35s ease, filter 0.35s ease;
 }
 
-/* Pulang bahagi sa ilalim ng card */
-.service-card-bottom {
-  background-color: #b11a29;
-  padding: 20px;
-  height: 130px;
-  /* Fixed height para pantay-pantay */
+.pio-card:hover .card-service-image {
+  transform: scale(1.05);
+  filter: brightness(1.02);
+}
+
+.pio-card .card-body {
+  background: var(--pio-crimson);
+  padding: 1.1rem 1.25rem 1rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  border-top: 2px solid #000000;
+  gap: 0.75rem;
 }
 
-.service-card-bottom h3 {
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: normal;
-  margin: 0;
+.pio-card .card-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: white;
   text-align: center;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
 }
 
-/* Mini Open Button sa loob ng card */
-.service-open-btn {
-  background-color: #ffffff;
-  color: #000000;
-  border: 1px solid #ccc;
-  padding: 4px 18px;
-  border-radius: 12px;
-  font-size: 11px;
+.pio-card .card-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: white;
+  color: var(--pio-crimson);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.35rem 1rem;
+  border-radius: 20px;
+  border: none;
   cursor: pointer;
-  font-weight: 500;
-  transition: background-color 0.2s, transform 0.2s;
+  transition: var(--pio-transition);
 }
 
-/* 🔥 EFFECT KAPAG TINAPATAN ANG OPEN BUTTON */
-.service-open-btn:hover {
-  background-color: #f0f0f0;
-  transform: scale(1.05);
-  /* Lalaki ng kaunti (5%) */
+.pio-card .card-btn:hover {
+  background: var(--pio-gold-light);
+  color: var(--pio-navy);
+  transform: scale(1.04);
 }
 
-/* BOTTOM NAVIGATION BUTTON */
-.back-home-wrapper {
+/* ===========================
+     BACK TO HOME BUTTON
+     =========================== */
+.pio-back-btn-wrap {
   display: flex;
   justify-content: center;
-  margin-top: 30px;
+  margin-top: 2.75rem;
 }
 
-.back-home-btn {
-  background-color: #7a0c16;
+.pio-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--pio-navy);
   color: white;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.75rem 2rem;
+  border-radius: 30px;
   border: none;
-  padding: 12px 40px;
-  border-radius: 25px;
   cursor: pointer;
-  font-weight: bold;
-  font-size: 14px;
-  transition: background-color 0.2s, transform 0.2s;
+  transition: var(--pio-transition);
+  box-shadow: 0 4px 16px rgba(27, 42, 74, 0.25);
 }
 
-/* 🔥 EFFECT KAPAG TINAPATAN ANG BACK TO HOME BUTTON */
-.back-home-btn:hover {
-  background-color: #b11a29;
-  transform: scale(1.03);
-  /* Bahagyang lalaki para sumunod sa diin ng click */
+.pio-back-btn:hover {
+  background: var(--pio-crimson);
+  box-shadow: var(--pio-shadow-lg);
+  transform: translateY(-2px);
+}
+
+/* ===========================
+     FOOTER
+     =========================== */
+.pio-footer {
+  background: var(--pio-crimson-dark);
+  padding: 1.75rem 2.5rem;
+  border-top: 3px solid var(--pio-gold);
+}
+
+.pio-footer .footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.pio-footer .footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.pio-footer .footer-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  object-fit: cover;
+  background: white;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.pio-footer .footer-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pio-footer .footer-brand-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.pio-footer .footer-brand-sub {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.06em;
+}
+
+.pio-footer .footer-contact {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.pio-footer .footer-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  text-decoration: none;
+  transition: var(--pio-transition);
+}
+
+.pio-footer .footer-contact-item:hover {
+  color: var(--pio-gold-light);
+}
+
+.pio-footer .footer-contact-item svg {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+/* ===========================
+     CARD ENTRANCE ANIMATIONS
+     =========================== */
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pio-card {
+  animation: cardFadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.pio-card:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.pio-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.pio-card:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.pio-card:nth-child(4) {
+  animation-delay: 0.2s;
+}
+
+.pio-card:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.pio-card:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+.pio-card:nth-child(7) {
+  animation-delay: 0.35s;
+}
+
+.pio-card:nth-child(8) {
+  animation-delay: 0.4s;
+}
+
+.pio-card:nth-child(9) {
+  animation-delay: 0.45s;
+}
+
+/* ===========================
+     HERO ENTRANCE
+     =========================== */
+@keyframes heroSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.pio-hero .hero-badge {
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.pio-hero .hero-title {
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
+}
+
+.pio-hero .hero-subtitle {
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+}
+
+/* ===========================
+     SCROLLBAR
+     =========================== */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--pio-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 28, 46, 0.35);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pio-crimson);
 }

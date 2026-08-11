@@ -116,8 +116,43 @@ async function getBrowserLocation() {
   });
 }
 
+const userStorageKeys = {
+  access: 'userAccessToken',
+  refresh: 'userRefreshToken',
+};
+
+const userApi = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+const storedUserAccessToken = localStorage.getItem(userStorageKeys.access);
+if (storedUserAccessToken) {
+  userApi.defaults.headers.common.Authorization = `Bearer ${storedUserAccessToken}`;
+}
+
+export function setUserAuthTokens(access, refresh) {
+  localStorage.setItem(userStorageKeys.access, access);
+  localStorage.setItem(userStorageKeys.refresh, refresh);
+  userApi.defaults.headers.common.Authorization = `Bearer ${access}`;
+}
+
+export function clearUserAuthTokens() {
+  localStorage.removeItem(userStorageKeys.access);
+  localStorage.removeItem(userStorageKeys.refresh);
+  delete userApi.defaults.headers.common.Authorization;
+}
+
 export default api;
-export { publicApi };
+export { publicApi, userApi };
+
+export function isValidEmail(email) {
+  if (!email || typeof email !== 'string') return false;
+  const normalized = email.trim().toLowerCase();
+  return normalized.endsWith('.com') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
+}
 
 export const REQUEST_TYPE_MAP = {
   'Request for Social Media Announcements': 'social_media',
@@ -130,10 +165,13 @@ export const REQUEST_TYPE_MAP = {
   // Form 7 uses this exact string:
   '7. Request radio program': 'radio_program',
   'Request for Live Streaming': 'live_streaming',
-  // Form 8 uses this exact string:
+  // Form 8 uses these exact strings:
+  'Request for Live Video Streaming': 'live_streaming',
   'Request for live video streaming': 'live_streaming',
   'Citizen Complaint': 'citizen_complaint',
 };
+
+export const SERVICE_CATEGORY_IMAGE_LAYOUT = 'Request for Image Layout or Editing';
 
 // ─── Main Submission Function ─────────────────────────────────────────────────
 /**

@@ -4,7 +4,7 @@ import header_about from '../assets/About_header_bg.png';
 import logo from '../assets/706495952_1674523543583972_4158161586278922422_n-Photoroom.png';
 import "./Navbar.css";
 
-export default function Navbar() {
+export default function Navbar({ onLoginOpen, onRegisterOpen, onLogout, userLoggedIn }) {
   const [time, setTime] = useState(new Date());
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -57,12 +57,25 @@ export default function Navbar() {
               <NavLink to="/about" className={({ isActive }) => (isActive ? 'active' : '')}>
                 About
               </NavLink>
+              <NavLink to="/announcements" className={({ isActive }) => (isActive ? 'active' : '')}>
+                Announcements
+              </NavLink>
               <NavLink to="/services" className={({ isActive }) => (isActive ? 'active' : '')}>
                 Services
               </NavLink>
               <NavLink to="/contact" className={({ isActive }) => (isActive ? 'active' : '')}>
                 Contact Us
               </NavLink>
+              <div className="navbar-auth">
+                {userLoggedIn ? (
+                  <button onClick={onLogout} className="navbar-btn navbar-btn-gold">LOGOUT</button>
+                ) : (
+                  <>
+                    <button onClick={onLoginOpen} className="navbar-btn navbar-btn-outline">LOGIN</button>
+                    <button onClick={onRegisterOpen} className="navbar-btn navbar-btn-gold">REGISTER</button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>

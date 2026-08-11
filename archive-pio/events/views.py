@@ -1,5 +1,6 @@
 from rest_framework import viewsets, permissions
 from .models import Event, EventType
+from rest_framework.decorators import action
 from .serializers import EventSerializer, EventTypeSerializer
 from logs.utils import log_action
 
@@ -15,6 +16,8 @@ class EventViewSet(viewsets.ModelViewSet):
     serializer_class = EventSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    # NOTE: Sample to call to as url or endpoint: /events/perform_create/
+    @action(detail=False, methods=['post'], url_path="perform_create", permission_classes=[permissions.IsAuthenticated])
     def perform_create(self, serializer):
         instance = serializer.save()
         log_action(self.request.user, 'CREATE EVENT',

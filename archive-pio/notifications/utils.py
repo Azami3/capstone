@@ -7,7 +7,7 @@ from .models import Notification
 logger = logging.getLogger(__name__)
 
 
-def send_notification(user=None, message='', notification_type='general', recipient_email=None):
+def send_notification(user=None, message='', notification_type='general', recipient_email=None, send_email=True):
     notification = None
 
     if user is not None:
@@ -21,7 +21,7 @@ def send_notification(user=None, message='', notification_type='general', recipi
 
     # Determine destination email address
     to_email = recipient_email or (user.email if user and user.email else None)
-    if to_email:
+    if send_email and to_email:
         try:
             recipient_name = None
             if user is not None:

@@ -123,21 +123,13 @@ export default function AdminLogin() {
                                     PASSWORD
                                     <div className="password-field-wrapper">
                                         <input
-                                            type={showPassword ? 'text' : 'password'}
+                                            type="password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             required
                                             autoComplete="current-password"
                                             placeholder="Enter password"
                                         />
-                                        <button
-                                            type="button"
-                                            className="password-visibility-btn"
-                                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                            onClick={handleTogglePassword}
-                                        >
-                                            {showPassword ? '🙈' : '👁️'}
-                                        </button>
                                     </div>
                                 </label>
 
