@@ -1,264 +1,218 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import './Contact.css';
-import PageHeader from './PageHeader';
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  ArrowLeft,
+  ChevronRight,
+  Globe,
+  Siren,
+  ShieldCheck,
+  Flame,
+  HeartPulse,
+  Building2,
+  Landmark,
+  ExternalLink,
+} from "lucide-react";
 import Footer from './Footer';
-import header_about from '../assets/headerbgg.png';
+import "./Services.css";
+import "./Contact.css";
+
+const hotlines = [
+  { id: 1, dept: "PNP Gumaca Station", icon: ShieldCheck, numbers: ["317-7833", "0946-333-3911"] },
+  { id: 2, dept: "Bureau of Fire Protection", icon: Flame, numbers: ["317-7844", "0917-123-4567"] },
+  { id: 3, dept: "Rural Health Unit", icon: HeartPulse, numbers: ["317-7855", "0908-234-5678"] },
+  { id: 4, dept: "Municipal Disaster Risk", icon: Siren, numbers: ["317-7866", "0919-345-6789"] },
+  { id: 5, dept: "Municipal Hall", icon: Building2, numbers: ["317-7833", "0946-333-3911"] },
+  { id: 6, dept: "DILG Gumaca", icon: Landmark, numbers: ["317-7877", "0932-456-7890"] },
+];
 
 export default function Contact() {
-  const navigate = useNavigate();
-
-  // State para sa Send Us a Message form inputs
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: ''
-  });
-
-  const handleBackToHome = () => {
-    navigate('/');
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prevState) => ({
-      ...prevState,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    alert(`Thank you, ${formData.name}! Your message has been sent to the Public Information Office.`);
-    setFormData({ name: '', email: '', subject: '', message: '' });
-  };
-
   return (
-    <div className="contact-page">
-      <PageHeader
-        title="Contact Us"
-        subtitle="Get in touch with the Gumaca Public Information Office"
-        backgroundImage={header_about}
-      />
-      {/* MAIN CONTENT WRAPPER */}
-      <div className="contact-page-wrapper">
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--pio-bg)" }}>
 
-        {/* UNANG SECTION: CARDS AT FORM LAYOUT */}
-        <div className="contact-grid-layout">
+      {/* Hero Banner */}
+      <section className="contact-hero">
+        <div className="hero-content">
+          <div className="hero-badge">
+            <ChevronRight size={10} />
+            Get in Touch
+          </div>
+          <h1 className="hero-title">
+            Contact <span>Us</span>
+          </h1>
+          <p className="hero-subtitle">
+            Get in touch with the Gumaca Public Information Office
+          </p>
+        </div>
+      </section>
 
-          {/* KALIWANG BAHAGI: MAIN INFO CARDS */}
-          <div className="contact-info-left">
+      {/* Main Content */}
+      <main className="contact-main">
+        <div className="contact-layout">
 
-            {/* Address Card */}
+          {/* Left – Contact Info Cards */}
+          <div className="contact-info-stack">
+
             <div className="contact-info-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📍</span>
+              <div className="contact-info-icon">
+                <MapPin size={20} />
               </div>
-              <div className="contact-card-details">
-                <h3>Address</h3>
-                <p className="highlight-red-text">39 M H Del Pilar,</p>
-                <p className="highlight-red-text">Gumaca, Quezon</p>
+              <div className="contact-info-body">
+                <div className="contact-info-label">Address</div>
+                <div className="contact-info-value">
+                  Municipal Hall, 39 M H Del Pilar,<br />Gumaca, Quezon
+                </div>
               </div>
             </div>
 
-            {/* Phone Numbers Card */}
             <div className="contact-info-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
+              <div className="contact-info-icon">
+                <Phone size={20} />
               </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
+              <div className="contact-info-body">
+                <div className="contact-info-label">Phone Numbers</div>
+                <div className="contact-info-value">
+                  <a href="tel:3177833">317-7833</a>
+                  <a href="tel:09463333911">0946-333-3911</a>
+                </div>
               </div>
             </div>
 
-            {/* Email Address Card */}
             <div className="contact-info-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">✉️</span>
+              <div className="contact-info-icon">
+                <Mail size={20} />
               </div>
-              <div className="contact-card-details">
-                <h3>Email Address</h3>
-                <p className="highlight-red-text font-underline">helpdesk@gumaca.gov.ph</p>
+              <div className="contact-info-body">
+                <div className="contact-info-label">Email Address</div>
+                <div className="contact-info-value">
+                  <a href="mailto:helpdesk@gumaca.gov.ph">helpdesk@gumaca.gov.ph</a>
+                </div>
               </div>
             </div>
 
-            {/* Office Hours Card */}
             <div className="contact-info-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">⏰</span>
+              <div className="contact-info-icon">
+                <Clock size={20} />
               </div>
-              <div className="contact-card-details">
-                <h3>Office Hours</h3>
-                <p>Monday - Friday</p>
-                <p className="highlight-red-text font-bold">8am - 6pm</p>
-                <span className="closed-days-note">Closed on wednesday weekends and holidays</span>
+              <div className="contact-info-body">
+                <div className="contact-info-label">Office Hours</div>
+                <div className="contact-info-value">
+                  Monday – Friday: 8am – 5pm
+                </div>
+                <div className="contact-info-note">Closed on weekends & holidays</div>
               </div>
             </div>
 
           </div>
 
-          {/* KANANG BAHAGI: MALAKING FORM BOX */}
-          <div className="contact-form-right-box">
-            <div className="form-box-inside-wrapper">
-              <h2>Send Us a Message</h2>
-              <p className="form-sub-desc">Have questions or official inquiries? Fill out the form below.</p>
+          {/* Right – Map + Social */}
+          <div className="contact-right-col">
 
-              <form onSubmit={handleSubmit} className="actual-embedded-form">
-                <div className="contact-form-group">
-                  <label htmlFor="name">Full Name</label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter your full name"
-                  />
+            {/* Map Card */}
+            <div className="contact-map-card">
+              <div className="contact-map-header">
+                <div className="contact-info-icon" style={{ width: 40, height: 40, borderRadius: 10 }}>
+                  <MapPin size={18} />
                 </div>
-
-                <div className="contact-form-group">
-                  <label htmlFor="email">Email Address</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter your email address"
-                  />
+                <div>
+                  <div className="contact-map-title">Find Us on the Map</div>
+                  <div className="contact-map-sub">Municipal Hall, 39 M H Del Pilar, Gumaca, Quezon</div>
                 </div>
-
-                <div className="contact-form-group">
-                  <label htmlFor="subject">Subject</label>
-                  <input
-                    type="text"
-                    id="subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    required
-                    placeholder="What is this regarding?"
-                  />
-                </div>
-
-                <div className="contact-form-group">
-                  <label htmlFor="message">Message</label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    required
-                    rows="6"
-                    placeholder="Write your message here..."
-                  ></textarea>
-                </div>
-
-                <button type="submit" className="submit-message-btn">Submit Message</button>
-              </form>
-            </div>
-          </div>
-
-        </div>
-
-
-        {/* 🔥 IKALAWANG SECTION: EMERGENCY HOTLINE (ITO YUNG BAGONG DAGDAG) */}
-        <div className="emergency-hotline-section">
-          <h2>Emergency Hotline</h2>
-
-          {/* Grid container para sa 3 columns */}
-          <div className="hotline-grid">
-
-            {/* Card 1 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
+                <a
+                  href="https://www.google.com/maps/place/?q=place_id:ChIJfR6IHNuQojMR_v1lQMDeJdk"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="contact-map-link"
+                >
+                  <ExternalLink size={14} />
+                  Open in Maps
+                </a>
               </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
+              <div className="contact-map-frame">
+                <iframe
+                  title="Gumaca Municipal Hall Map"
+                  src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d3873.3440786967735!2d122.0984355!3d13.921398!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x33a490db1c881e7d%3A0x2525de004065fdfe!2sMunicipal%20Hall%20of%20Gumaca!5e0!3m2!1sen!2sph!4v1718304300000!5m2!1sen!2sph"
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
               </div>
             </div>
 
-            {/* Card 2 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
-              </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
-              </div>
-            </div>
+            {/* Social Media Card */}
+            <div className="contact-social-card">
+              <div className="contact-social-title">Connect With Us Online</div>
+              <p className="contact-social-sub">Stay updated with official announcements and news from the Gumaca PIO.</p>
+              <div className="contact-social-links">
 
-            {/* Card 3 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
-              </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
-              </div>
-            </div>
+                {/* Facebook Link */}
+                <a href="https://www.facebook.com/WeLoveGumaca" target="_blank" rel="noreferrer" className="contact-social-item facebook">
+                  <div className="social-icon-wrap"><Globe size={20} /></div>
+                  <div className="social-text">
+                    <span className="social-platform">Facebook</span>
+                    <span className="social-handle">We Love Gumaca</span>
+                  </div>
+                  <ExternalLink size={13} className="social-arrow" />
+                </a>
 
-            {/* Card 4 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
-              </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
-              </div>
-            </div>
-
-            {/* Card 5 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
-              </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
-              </div>
-            </div>
-
-            {/* Card 6 */}
-            <div className="hotline-card">
-              <div className="contact-card-icon-box">
-                <span className="card-emoji-icon">📞</span>
-              </div>
-              <div className="contact-card-details">
-                <h3>Phone Numbers</h3>
-                <p className="highlight-red-text font-underline">317-7833</p>
-                <p className="highlight-red-text font-underline">0946-333-3911</p>
+                {/* Official Website Link */}
+                <a href="https://gumaca.gov.ph" target="_blank" rel="noreferrer" className="contact-social-item website">
+                  <div className="social-icon-wrap"><Globe size={20} /></div>
+                  <div className="social-text">
+                    <span className="social-platform">Official Website</span>
+                    <span className="social-handle">gumaca.gov.ph</span>
+                  </div>
+                  <ExternalLink size={13} className="social-arrow" />
+                </a>
               </div>
             </div>
 
           </div>
+
         </div>
+      </main>
 
+      {/* Emergency Hotline Section */}
+      <section className="contact-hotline-section">
+        <div className="contact-hotline-inner">
+          <div className="contact-hotline-header">
+            <div className="contact-hotline-eyebrow">24/7 Emergency</div>
+            <h2 className="contact-hotline-title">Emergency Hotlines</h2>
+          </div>
 
-        {/* BACK TO HOME NAVIGATION BUTTON */}
-        <div className="back-home-wrapper-contact">
-          <button className="back-home-btn-contact" onClick={handleBackToHome}>
-            Back to Home
-          </button>
+          <div className="contact-hotline-grid">
+            {hotlines.map((h) => {
+              const Icon = h.icon;
+              return (
+                <div className="hotline-card" key={h.id}>
+                  <div className="hotline-card-icon">
+                    <Icon size={20} />
+                  </div>
+                  <div className="hotline-card-body">
+                    <div className="hotline-card-dept">{h.dept}</div>
+                    <div className="hotline-card-number">
+                      {h.numbers.map((n) => (
+                        <a href={`tel:${n.replace(/-/g, "")}`} key={n}>{n}</a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="contact-back-wrap">
+            <button className="contact-back-btn" onClick={() => window.history.back()}>
+              <ArrowLeft size={15} />
+              Back to Home
+            </button>
+          </div>
         </div>
+      </section>
 
-      </div>
       <Footer />
+
     </div>
   );
-}
+} 

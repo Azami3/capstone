@@ -9,5 +9,6 @@ class AnnouncementAttachmentInline(admin.TabularInline):
 
 @admin.register(Announcement)
 class AnnouncementAdmin(admin.ModelAdmin):
-    list_display = ('title', 'category', 'pinned', 'created_at')
+    list_display = ('title', 'category', 'pinned', 'pin_until', 'created_at')
+    list_filter = ('pinned', 'category')
     inlines = [AnnouncementAttachmentInline]

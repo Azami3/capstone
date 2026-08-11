@@ -21,7 +21,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Announcement
-        fields = ('announcement_id', 'title', 'body', 'category', 'pinned', 'created_at', 'department', 'attachments')
+        fields = ('announcement_id', 'title', 'body', 'category', 'pinned', 'pin_until', 'created_at', 'department', 'attachments')
 
     def create(self, validated_data):
         # attachments handled in the view because they come in request.FILES

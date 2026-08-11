@@ -1,43 +1,285 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './3printedmedia.css';
-import logo from '../../assets/gmc-logo.png';
-import { submitRequest } from '../../services/api';
+import { ArrowLeft, ChevronDown, User, Mail, MapPin, Tag, FileText, Calendar, Clock, Type, AlignLeft, Layers } from 'lucide-react';
+import './1socialmedia.css';
+import { submitRequest, isValidEmail } from '../../services/api';
 import { BARANGAY_OPTIONS } from '../../services/barangays';
+
+const STEP_LABELS = ['Request Information', 'Request Details', 'Attachments'];
+
+const INITIAL_FORM_DATA = {
+  name: '',
+  email: '',
+  barangay: '',
+  serviceCategory: 'Request for Printed Media or Publications',
+  requestType: '',
+  mediaType: '',
+  dateOfEvent: '',
+  timeStart: '',
+  timeEnd: '',
+  event: '',
+  details: '',
+  imageType: '',
+  materialWidth: '',
+  materialHeight: '',
+  additionalNotes: '',
+};
+
+function StepIndicator({ current }) {
+  return (
+    <div className="step-indicator">
+      {STEP_LABELS.map((label, idx) => {
+        const isActive = idx === current;
+        const isDone = idx < current;
+        const stateClass = isDone ? 'done' : isActive ? 'active' : 'pending';
+
+        return (
+          <div key={label} className="step-item">
+            <div className="step-meta">
+              <div className={`step-circle ${stateClass}`}>
+                {isDone ? (
+                  <svg viewBox="0 0 16 16" fill="none" width="16" height="16">
+                    <path
+                      d="M3 8l3.5 3.5L13 5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  idx + 1
+                )}
+              </div>
+              <span className={`step-label ${stateClass}`}>{label}</span>
+            </div>
+            {idx < STEP_LABELS.length - 1 && (
+              <div className="step-connector">
+                <div className="step-connector-fill" style={{ width: isDone ? '100%' : '0%' }} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FieldLabel({ children, icon: Icon }) {
+  return (
+    <label className="field-label">
+      {Icon && <Icon size={14} />}
+      {children}
+    </label>
+  );
+}
+
+function TextInput({ value, onChange, placeholder, type = 'text', disabled }) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange && onChange(e.target.value)}
+      placeholder={placeholder}
+      disabled={disabled}
+      className="form-input"
+    />
+  );
+}
+
+function Step1({ data, onChange }) {
+  return (
+    <div className="fields-stack">
+      <div className="field">
+        <FieldLabel icon={User}>Name</FieldLabel>
+        <TextInput
+          value={data.name}
+          onChange={(v) => onChange('name', v)}
+          placeholder="Enter your full name"
+        />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Mail}>Email Address</FieldLabel>
+        <TextInput
+          value={data.email}
+          onChange={(v) => onChange('email', v)}
+          placeholder="your@email.com"
+          type="email"
+        />
+      </div>
+      <div className="field">
+        <FieldLabel icon={MapPin}>Barangay</FieldLabel>
+        <div className="select-wrapper">
+          <select
+            value={data.barangay}
+            onChange={(e) => onChange('barangay', e.target.value)}
+            className="form-select"
+          >
+            <option value="" disabled>
+              Select your barangay
+            </option>
+            {BARANGAY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <span className="select-chevron">
+            <ChevronDown size={16} />
+          </span>
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={Tag}>Service Category</FieldLabel>
+        <TextInput value={data.serviceCategory} disabled />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Layers}>Select Request Type</FieldLabel>
+        <div className="select-wrapper">
+          <select
+            value={data.requestType}
+            onChange={(e) => onChange('requestType', e.target.value)}
+            className="form-select"
+          >
+            <option value="" disabled>
+              Choose a request type
+            </option>
+            <option value="Newsletter">Newsletter / Gazette Feature</option>
+            <option value="Brochure">Brochure / Pamphlet</option>
+            <option value="Souvenir Program">Souvenir Program</option>
+          </select>
+          <span className="select-chevron">
+            <ChevronDown size={16} />
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Step2({ data, onChange }) {
+  return (
+    <div className="fields-stack">
+      <div className="field">
+        <FieldLabel icon={Tag}>Media Type</FieldLabel>
+        <div className="select-wrapper">
+          <select
+            value={data.mediaType}
+            onChange={(e) => onChange('mediaType', e.target.value)}
+            className="form-select"
+          >
+            <option value="" disabled>
+              Choose media type
+            </option>
+            <option value="Print Component">Printed Material / Hard Copy</option>
+            <option value="Digital Archive">Digital Publication (PDF)</option>
+          </select>
+          <span className="select-chevron">
+            <ChevronDown size={16} />
+          </span>
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={Calendar}>Date of Event</FieldLabel>
+        <TextInput
+          value={data.dateOfEvent}
+          onChange={(v) => onChange('dateOfEvent', v)}
+          type="date"
+        />
+      </div>
+      <div className="time-grid">
+        <div className="field">
+          <FieldLabel icon={Clock}>Time Start</FieldLabel>
+          <TextInput
+            value={data.timeStart}
+            onChange={(v) => onChange('timeStart', v)}
+            type="time"
+          />
+        </div>
+        <div className="field">
+          <FieldLabel icon={Clock}>Time End</FieldLabel>
+          <TextInput
+            value={data.timeEnd}
+            onChange={(v) => onChange('timeEnd', v)}
+            type="time"
+          />
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Event</FieldLabel>
+        <TextInput
+          value={data.event}
+          onChange={(v) => onChange('event', v)}
+          placeholder="Enter event name"
+        />
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Details</FieldLabel>
+        <textarea
+          value={data.details}
+          onChange={(e) => onChange('details', e.target.value)}
+          placeholder="Describe the event or announcement details..."
+          rows={4}
+          className="form-textarea"
+        />
+      </div>
+    </div>
+  );
+}
+
+function Step3({ data, onChange }) {
+  return (
+    <div className="fields-stack">
+      <div className="field">
+        <FieldLabel icon={FileText}>Image Type</FieldLabel>
+        <TextInput
+          value={data.imageType}
+          onChange={(v) => onChange('imageType', v)}
+          placeholder="Tarpaulin Banner, Flyer, Poster..."
+        />
+      </div>
+      <div className="time-grid">
+        <div className="field">
+          <FieldLabel icon={Type}>Width</FieldLabel>
+          <TextInput
+            value={data.materialWidth}
+            onChange={(v) => onChange('materialWidth', v)}
+            placeholder="e.g. 4ft"
+          />
+        </div>
+        <div className="field">
+          <FieldLabel icon={Type}>Height</FieldLabel>
+          <TextInput
+            value={data.materialHeight}
+            onChange={(v) => onChange('materialHeight', v)}
+            placeholder="e.g. 6ft"
+          />
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={AlignLeft}>Additional Notes</FieldLabel>
+        <textarea
+          value={data.additionalNotes}
+          onChange={(e) => onChange('additionalNotes', e.target.value)}
+          placeholder="Any special instructions or requirements..."
+          rows={4}
+          className="form-textarea"
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function PrintedMediaRequest() {
   const navigate = useNavigate();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
-  // Pinag-isang Form States para sa Step 1, Step 2, at Step 3
-  const [formData, setFormData] = useState({
-    // Step 1: Request Information
-    name: '',
-    email: '',
-    barangay: '',
-    serviceCategory: 'Request for Printed Media or Publications',
-    requestType: '',
-
-    // Step 2: Request Details
-    mediaType: '',
-    dateOfEvent: '',
-    timeStart: '',
-    timeEnd: '',
-    event: '',
-    details: '',
-
-    // Step 3: Attachments Section (Base sa image_8cd62c.png)
-    imageType: '',
-    materialWidth: '',
-    materialHeight: '',
-    additionalNotes: ''
-  });
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const handleChange = (k, v) => {
+    setFormData((prev) => ({ ...prev, [k]: v }));
   };
 
   const handleNextStep = (e) => {
@@ -49,10 +291,19 @@ export default function PrintedMediaRequest() {
     setCurrentStep((prev) => prev - 1);
   };
 
+  const canProceed = () => {
+    if (currentStep === 0) return formData.name.trim() && isValidEmail(formData.email) && formData.barangay.trim() && formData.requestType;
+    if (currentStep === 1) return formData.mediaType && formData.dateOfEvent && formData.event;
+    return true;
+  };
+
   const handleSubmitAll = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
     setSubmitError('');
+
     const details = [
       `Request Type: ${formData.requestType}`,
       `Media Type: ${formData.mediaType}`,
@@ -64,6 +315,7 @@ export default function PrintedMediaRequest() {
       `Material Size: ${formData.materialWidth} x ${formData.materialHeight}`,
       `Additional Notes: ${formData.additionalNotes}`,
     ].join('\n');
+
     try {
       await submitRequest({
         name: formData.name,
@@ -73,8 +325,7 @@ export default function PrintedMediaRequest() {
         details,
         files: [],
       });
-      alert('Printed Media Request Successfully Submitted!');
-      navigate('/services');
+      setSubmitted(true);
     } catch (err) {
       const msg = err.response?.data ? JSON.stringify(err.response.data) : err.message;
       setSubmitError('Submission failed: ' + msg);
@@ -83,186 +334,95 @@ export default function PrintedMediaRequest() {
     }
   };
 
+  if (submitted) {
+    return (
+      <div className="success-wrap">
+        <div className="success-card">
+          <div className="success-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 13l4 4L19 7"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+          <h2 className="success-title">Request Submitted</h2>
+          <p className="success-desc">
+            Your request has been submitted to the Gumaca Public Information Office. We'll get back to you via email shortly.
+          </p>
+          <button
+            className="success-btn"
+            onClick={() => {
+              setFormData(INITIAL_FORM_DATA);
+              setCurrentStep(0);
+              setSubmitted(false);
+            }}
+          >
+            Submit Another Request
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="pm-request-page">
-      <div className="pm-container">
-
-        {/* MAIN CONTENT BOX */}
-        <div className="pm-main-box">
-
-          {/* HEADER SECTION */}
-          <div className="pm-header">
-            <div className="header-avatar-wrapper">
-              <img src={logo} alt="Gumaca Logo" className="header-avatar-img" />
-            </div>
-            <h1>Gumaca Public information Office</h1>
-          </div>
-
-          {/* STEP TABS */}
-          <div className="step-tabs-container">
-            <div className={`step-tab ${currentStep === 1 ? 'active' : ''}`} onClick={() => setCurrentStep(1)}>
-              Request Information
-            </div>
-            <div className={`step-tab ${currentStep === 2 ? 'active' : ''}`} onClick={() => formData.name && setCurrentStep(2)}>
-              Request Details
-            </div>
-            <div className={`step-tab ${currentStep === 3 ? 'active' : ''}`} onClick={() => formData.event && setCurrentStep(3)}>
-              Attachments
+    <div className="form-wrapper">
+      <div className="form-card">
+        <div className="form-header">
+          <div className="form-header-inner">
+            <div>
+              <h1 className="form-title">Gumaca Public Information Office</h1>
+              <p className="form-subtitle">Printed Media Request</p>
             </div>
           </div>
-
-          {/* --- KONDISYONAL NA MGA FIELD NG FORM --- */}
-
-          {currentStep === 1 && (
-            /* --- STEP 1: REQUEST INFORMATION --- */
-            <form onSubmit={handleNextStep} className="pm-request-form">
-              <div className="form-group">
-                <label htmlFor="name">Name:</label>
-                <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="email">Email Address:</label>
-                <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="barangay">Barangay / Location:</label>
-                <div className="select-wrapper">
-                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
-                    <option value=""></option>
-                    {BARANGAY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="serviceCategory">Service Category:</label>
-                <input type="text" id="serviceCategory" name="serviceCategory" value={formData.serviceCategory} readOnly className="readonly-input" />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="requestType">Select Request Type:</label>
-                <div className="select-wrapper">
-                  <select id="requestType" name="requestType" value={formData.requestType} onChange={handleChange} required>
-                    <option value=""></option>
-                    <option value="Newsletter">Newsletter / Gazette Feature</option>
-                    <option value="Brochure">Brochure / Pamphlet</option>
-                    <option value="Souvenir Program">Souvenir Program</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-actions">
-                <button type="submit" className="pm-next-btn">NEXT</button>
-              </div>
-            </form>
-          )}
-
-          {currentStep === 2 && (
-            /* --- STEP 2: REQUEST DETAILS --- */
-            <form onSubmit={handleNextStep} className="pm-request-form">
-              <div className="form-group">
-                <label htmlFor="mediaType">Media Type:</label>
-                <div className="select-wrapper">
-                  <select id="mediaType" name="mediaType" value={formData.mediaType} onChange={handleChange} required>
-                    <option value=""></option>
-                    <option value="Print Component">Printed Material / Hard Copy</option>
-                    <option value="Digital Archive">Digital Publication (PDF)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="dateOfEvent">Date of Event:</label>
-                <input type="date" id="dateOfEvent" name="dateOfEvent" value={formData.dateOfEvent} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="timeStart">Time Start:</label>
-                <input type="time" id="timeStart" name="timeStart" value={formData.timeStart} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="timeEnd">Time End:</label>
-                <input type="time" id="timeEnd" name="timeEnd" value={formData.timeEnd} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="event">Event:</label>
-                <input type="text" id="event" name="event" value={formData.event} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="details">Details:</label>
-                <textarea id="details" name="details" rows="5" value={formData.details} onChange={handleChange} required></textarea>
-              </div>
-
-              <div className="form-actions multi-buttons">
-                <button type="button" className="pm-back-btn" onClick={handleBackStep}>Back</button>
-                <button type="submit" className="pm-next-btn">Next</button>
-              </div>
-            </form>
-          )}
-
-          {currentStep === 3 && (
-            /* --- STEP 3: ATTACHMENTS (BAGONG LAYOUT) --- */
-            <form onSubmit={handleSubmitAll} className="pm-request-form">
-
-              <div className="form-group">
-                <label htmlFor="imageType">Image Type:</label>
-                <div className="select-wrapper">
-                  <select id="imageType" name="imageType" value={formData.imageType} onChange={handleChange} required>
-                    <option value=""></option>
-                    <option value="Tarpaulin Banner">Tarpaulin Banner</option>
-                    <option value="Flyer / Leaflet">Flyer / Leaflet Layout</option>
-                    <option value="Poster / Booklet Cover">Poster / Booklet Cover</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>Material Size:</label>
-                <div className="size-inputs-container">
-                  <div className="size-field">
-                    <span>Width</span>
-                    <input type="text" name="materialWidth" value={formData.materialWidth} onChange={handleChange} required />
-                  </div>
-                  <span className="size-multiplier">x</span>
-                  <div className="size-field">
-                    <span>Height</span>
-                    <input type="text" name="materialHeight" value={formData.materialHeight} onChange={handleChange} required />
-                  </div>
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="additionalNotes">Additional Notes:</label>
-                <textarea id="additionalNotes" name="additionalNotes" rows="6" value={formData.additionalNotes} onChange={handleChange} required></textarea>
-              </div>
-
-              {submitError && (
-                <div style={{ color: 'red', marginBottom: '10px', fontSize: '14px' }}>{submitError}</div>
-              )}
-              <div className="form-actions multi-buttons">
-                <button type="button" className="pm-back-btn" onClick={handleBackStep}>Back</button>
-                <button type="submit" className="pm-submit-btn" disabled={isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Submit'}
-                </button>
-              </div>
-            </form>
-          )}
-
-        </div> {/* END OF MAIN BOX */}
-
-        {/* BACK TO SERVICES LINK */}
-        <div className="back-services-link">
-          <span onClick={() => navigate('/services')}>← Back to Services</span>
         </div>
 
+        <div className="form-body">
+          <StepIndicator current={currentStep} />
+
+          <div className="step-heading">
+            <h2>{STEP_LABELS[currentStep]}</h2>
+            <p>
+              {currentStep === 0 && 'Provide your contact information and request type.'}
+              {currentStep === 1 && 'Provide the printed media request details.'}
+              {currentStep === 2 && 'Add the final size and notes for your printed media.'}
+            </p>
+          </div>
+
+          {currentStep === 0 && <Step1 data={formData} onChange={handleChange} />}
+          {currentStep === 1 && <Step2 data={formData} onChange={handleChange} />}
+          {currentStep === 2 && <Step3 data={formData} onChange={handleChange} />}
+
+          <div className="form-footer">
+            {currentStep > 0 ? (
+              <button className="btn-secondary" onClick={handleBackStep}>
+                <ArrowLeft size={16} />
+                Back
+              </button>
+            ) : (
+              <button type="button" className="btn-back-link" onClick={() => navigate('/services')}>
+                <ArrowLeft size={12} />
+                Back to Services
+              </button>
+            )}
+
+            {currentStep < STEP_LABELS.length - 1 ? (
+              <button className="btn-primary" onClick={handleNextStep} disabled={!canProceed()}>
+                Next
+              </button>
+            ) : (
+              <button className="btn-primary" onClick={handleSubmitAll} disabled={isSubmitting}>
+                {isSubmitting ? 'Submitting...' : 'Submit Request'}
+              </button>
+            )}
+          </div>
+          {submitError && <div className="submit-error">{submitError}</div>}
+        </div>
       </div>
+      <p className="form-caption">Municipality of Gumaca, Quezon · Public Information Office</p>
     </div>
   );
 }

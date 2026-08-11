@@ -1,318 +1,651 @@
-.contact-page {
-  background-color: #ffffff;
-  width: 100%;
-  box-sizing: border-box;
-}
+/* ===========================
+   CONTACT PAGE – Styles
+   (inherits --pio-* tokens from Services.css)
+   =========================== */
 
-/* PULANG HEADER BANNER */
-.contact-header {
+/* ===========================
+   HERO
+   =========================== */
+.contact-hero {
   position: relative;
-  width: 100%;
-  height: 220px;
+  background: linear-gradient(135deg, var(--pio-navy) 0%, var(--pio-navy-light) 50%, var(--pio-crimson-dark) 100%);
+  padding: 3.5rem 2.5rem 3rem;
   overflow: hidden;
 }
 
-.contact-bg-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.contact-overlay-content {
+.contact-hero::before {
+  content: "";
   position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 100%;
-  display: flex;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 50%, rgba(155, 28, 46, 0.25) 0%, transparent 60%),
+    radial-gradient(circle at 80% 20%, rgba(212, 160, 23, 0.12) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+.contact-hero::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--pio-gold), var(--pio-crimson-light), var(--pio-gold));
+}
+
+.contact-hero .hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+.contact-hero .hero-badge {
+  display: inline-flex;
   align-items: center;
-  padding-left: 70px;
+  gap: 0.4rem;
+  background: rgba(212, 160, 23, 0.2);
+  border: 1px solid rgba(212, 160, 23, 0.4);
+  color: var(--pio-gold-light);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  margin-bottom: 1rem;
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-.logo-text-contact {
+.contact-hero .hero-title {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 900;
   color: white;
-  text-align: center;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 0.75rem;
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
 }
 
-.logo-text-contact h2 {
-  font-size: 45px !important;
-  margin: 0;
-  color: white;
-  font-weight: bold;
+.contact-hero .hero-title span {
+  color: var(--pio-gold-light);
 }
 
-.logo-text-contact h4 {
-  font-size: 16px;
-  margin-top: 5px;
-  font-weight: normal;
+.contact-hero .hero-subtitle {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.02em;
+  animation: heroSlideIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
 }
 
-/* MAIN LAYOUT WRAPPER (GIGITNA AT LALAYO SA MGA GILID) */
-.contact-header+div,
-.contact-page-wrapper {
-  max-width: 1100px !important;
-  margin-top: 80px !important;
-  /* Gap mula sa banner pababa */
-  margin-bottom: 80px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-  padding-left: 40px !important;
-  padding-right: 40px !important;
-  box-sizing: border-box !important;
-  display: block !important;
-}
-
-/* TWO-COLUMN GRID LAYOUT (MAIN CARDS AT FORM BOX) */
-.contact-grid-layout {
-  display: flex;
-  gap: 50px;
-  align-items: stretch;
-  width: 100%;
-}
-
-/* KALIWANG BAHAGI (INFO CARDS) */
-.contact-info-left {
+/* ===========================
+     MAIN CONTENT AREA
+     =========================== */
+.contact-main {
+  background: var(--pio-bg);
+  padding: 3.5rem 2.5rem;
   flex: 1;
+}
+
+.contact-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 2.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .contact-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===========================
+     INFO CARDS (LEFT COLUMN)
+     =========================== */
+.contact-info-stack {
   display: flex;
   flex-direction: column;
-  gap: 25px;
+  gap: 1.1rem;
 }
 
-/* INDIVIDUAL INFO CARDS (SHARED STYLES WITH HOTLINES) */
-.contact-info-card,
-.hotline-card {
-  background-color: #f4f6fc;
-  /* Light gray-blue background */
-  border: 1.5px solid #000000;
-  /* Itim na outline border */
-  border-radius: 15px;
-  padding: 22px 26px;
+.contact-info-card {
+  background: var(--pio-surface);
+  border-radius: var(--pio-radius);
+  border: 1px solid var(--pio-border);
+  box-shadow: var(--pio-shadow-sm);
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  transition: var(--pio-transition);
+  position: relative;
+  overflow: hidden;
+  animation: cardFadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.contact-info-card:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.contact-info-card:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.contact-info-card:nth-child(3) {
+  animation-delay: 0.19s;
+}
+
+.contact-info-card:nth-child(4) {
+  animation-delay: 0.26s;
+}
+
+.contact-info-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--pio-crimson), var(--pio-gold));
+  border-radius: 3px 0 0 3px;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.contact-info-card:hover {
+  box-shadow: var(--pio-shadow-md);
+  transform: translateX(4px);
+  border-color: rgba(155, 28, 46, 0.2);
+}
+
+.contact-info-card:hover::before {
+  transform: scaleY(1);
+}
+
+.contact-info-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--pio-crimson), var(--pio-crimson-light));
   display: flex;
   align-items: center;
-  gap: 20px;
-  text-align: left;
-  box-sizing: border-box;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(155, 28, 46, 0.3);
 }
 
-/* Icon block sa loob ng mga cards */
-.contact-card-icon-box {
-  background-color: #b11a29;
-  /* Pulang icon box */
-  width: 45px;
-  height: 45px;
+.contact-info-icon svg {
+  color: white;
+}
+
+.contact-info-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-info-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pio-text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.contact-info-value {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--pio-crimson);
+  line-height: 1.5;
+}
+
+.contact-info-value a {
+  color: var(--pio-crimson);
+  text-decoration: none;
+  display: block;
+  transition: var(--pio-transition);
+}
+
+.contact-info-value a:hover {
+  color: var(--pio-crimson-dark);
+  text-decoration: underline;
+}
+
+.contact-info-note {
+  font-size: 0.75rem;
+  color: var(--pio-text-muted);
+  margin-top: 0.25rem;
+  font-weight: 400;
+}
+
+/* ===========================
+     MESSAGE FORM (RIGHT COLUMN)
+     – replaced by map + social –
+     =========================== */
+
+/* ===========================
+     RIGHT COLUMN WRAPPER
+     =========================== */
+.contact-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ===========================
+     MAP CARD
+     =========================== */
+.contact-map-card {
+  background: var(--pio-surface);
+  border-radius: var(--pio-radius);
+  border: 1px solid var(--pio-border);
+  box-shadow: var(--pio-shadow-sm);
+  overflow: hidden;
+  animation: cardFadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both;
+}
+
+.contact-map-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid var(--pio-border);
+  flex-wrap: wrap;
+}
+
+.contact-map-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--pio-text-primary);
+  line-height: 1.2;
+}
+
+.contact-map-sub {
+  font-size: 0.75rem;
+  color: var(--pio-text-muted);
+}
+
+.contact-map-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--pio-crimson);
+  text-decoration: none;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  border: 1.5px solid rgba(155, 28, 46, 0.3);
+  transition: var(--pio-transition);
+  white-space: nowrap;
+}
+
+.contact-map-link:hover {
+  background: var(--pio-crimson);
+  color: white;
+  border-color: var(--pio-crimson);
+}
+
+.contact-map-frame {
+  width: 100%;
+  height: 280px;
+  background: #e8edf5;
+}
+
+.contact-map-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
+/* ===========================
+     SOCIAL MEDIA CARD
+     =========================== */
+.contact-social-card {
+  background: var(--pio-surface);
+  border-radius: var(--pio-radius);
+  border: 1px solid var(--pio-border);
+  box-shadow: var(--pio-shadow-sm);
+  padding: 1.5rem;
+  animation: cardFadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) 0.18s both;
+}
+
+.contact-social-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--pio-text-primary);
+  margin-bottom: 0.3rem;
+}
+
+.contact-social-sub {
+  font-size: 0.83rem;
+  color: var(--pio-text-secondary);
+  margin-bottom: 1.1rem;
+  line-height: 1.55;
+}
+
+.contact-social-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.contact-social-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--pio-border);
+  text-decoration: none;
+  transition: var(--pio-transition);
+  cursor: pointer;
+}
+
+.contact-social-item:hover {
+  transform: translateX(4px);
+  box-shadow: var(--pio-shadow-sm);
+}
+
+.contact-social-item.facebook:hover {
+  border-color: #1877F2;
+  background: rgba(24, 119, 242, 0.04);
+}
+
+.contact-social-item.youtube:hover {
+  border-color: #FF0000;
+  background: rgba(255, 0, 0, 0.04);
+}
+
+.contact-social-item.website:hover {
+  border-color: var(--pio-crimson);
+  background: rgba(155, 28, 46, 0.04);
+}
+
+.social-icon-wrap {
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: var(--pio-transition);
 }
 
-.card-emoji-icon {
-  font-size: 20px;
-  color: white;
+.contact-social-item.facebook .social-icon-wrap {
+  background: rgba(24, 119, 242, 0.1);
+  color: #1877F2;
 }
 
-.contact-card-details h3 {
-  font-size: 14px;
-  color: #333333;
-  margin: 0 0 4px 0;
-  font-weight: bold;
+.contact-social-item.youtube .social-icon-wrap {
+  background: rgba(255, 0, 0, 0.1);
+  color: #FF0000;
 }
 
-.contact-card-details p {
-  font-size: 15px;
-  margin: 2px 0;
-  color: #333333;
-  line-height: 1.3;
+.contact-social-item.website .social-icon-wrap {
+  background: rgba(155, 28, 46, 0.1);
+  color: var(--pio-crimson);
 }
 
-.highlight-red-text {
-  color: #b11a29 !important;
-  /* Pulang text accents */
-  font-weight: bold;
-}
-
-.font-underline {
-  text-decoration: underline;
-}
-
-.font-bold {
-  font-weight: 800;
-}
-
-.closed-days-note {
-  font-size: 11px;
-  color: #666666;
-  display: block;
-  margin-top: 3px;
-}
-
-/* KANANG BAHAGI: MALAKING FORM BOX */
-.contact-form-right-box {
-  flex: 1.6;
-  background-color: #f4f6fc;
-  /* */
-  border: 1.5px solid #000000;
-  /* */
-  border-radius: 20px;
-  padding: 45px 50px;
+.social-text {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }
 
-.form-box-inside-wrapper {
-  width: 100%;
-  text-align: left;
+.social-platform {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--pio-text-primary);
+  line-height: 1.2;
 }
 
-.form-box-inside-wrapper h2 {
-  color: #b11a29;
-  font-size: 26px;
-  font-weight: bold;
-  margin-top: 0;
-  margin-bottom: 6px;
+.social-handle {
+  font-size: 0.75rem;
+  color: var(--pio-text-muted);
 }
 
-.form-sub-desc {
-  font-size: 14px;
-  color: #555555;
-  margin-bottom: 25px;
+.social-arrow {
+  color: var(--pio-text-muted);
+  flex-shrink: 0;
+  transition: var(--pio-transition);
 }
 
-/* FORM FIELDS */
-.actual-embedded-form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+.contact-social-item:hover .social-arrow {
+  color: var(--pio-text-secondary);
 }
 
-.contact-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+/* ===========================
+     EMERGENCY HOTLINE SECTION
+     =========================== */
+.contact-hotline-section {
+  background: var(--pio-surface);
+  padding: 3rem 2.5rem;
+  border-top: 1px solid var(--pio-border);
 }
 
-.contact-form-group label {
-  font-size: 13px;
-  font-weight: bold;
-  color: #333333;
+.contact-hotline-inner {
+  max-width: 1100px;
+  margin: 0 auto;
 }
 
-.contact-form-group input,
-.contact-form-group textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid #cccccc;
-  border-radius: 8px;
-  font-size: 14px;
-  font-family: inherit;
-  outline: none;
-  background-color: #ffffff;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.06);
-}
-
-.contact-form-group input:focus,
-.contact-form-group textarea:focus {
-  border-color: #b11a29;
-}
-
-.submit-message-btn {
-  background-color: #b11a29;
-  color: white;
-  border: none;
-  padding: 12px 30px;
-  font-size: 15px;
-  font-weight: bold;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
-  align-self: flex-start;
-  margin-top: 5px;
-}
-
-.submit-message-btn:hover {
-  background-color: #7a0c16;
-}
-
-/* ==========================================================================
-   🔥 EMERGENCY HOTLINE SECTION (3-COLUMN GRID LAYOUT)
-   ========================================================================== */
-.emergency-hotline-section {
-  margin-top: 80px;
-  /* Distansya mula sa itaas na layout pababa */
-  width: 100%;
+.contact-hotline-header {
   text-align: center;
+  margin-bottom: 2.25rem;
 }
 
-/* Ang mismong pulang Header Line text */
-.emergency-hotline-section h2 {
-  color: #b11a29;
-  /* Pulang pamagat */
-  font-size: 32px;
-  font-weight: bold;
-  text-decoration: underline;
-  /* May salungguhit katulad sa larawan */
-  margin-bottom: 40px;
+.contact-hotline-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pio-crimson);
+  margin-bottom: 0.6rem;
 }
 
-/* Ang Grid Container para sa 3 columns sa desktop */
-.hotline-grid {
+.contact-hotline-eyebrow::before,
+.contact-hotline-eyebrow::after {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  background: var(--pio-crimson);
+  border-radius: 2px;
+}
+
+.contact-hotline-title {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800;
+  color: var(--pio-text-primary);
+  letter-spacing: -0.01em;
+}
+
+.contact-hotline-grid {
   display: grid;
-  grid-template-columns: repeat(3,
-      1fr);
-  /* Gumagawa ng eksaktong tatlong hanay */
-  gap: 25px;
-  /* Puwang o awang sa pagitan ng bawat hotline card */
-  width: 100%;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
 }
 
-/* BACK TO HOME BUTTON */
-.back-home-wrapper-contact {
+@media (max-width: 860px) {
+  .contact-hotline-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .contact-hotline-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-main {
+    padding: 2.5rem 1.25rem;
+  }
+
+  .contact-hotline-section {
+    padding: 2.5rem 1.25rem;
+  }
+}
+
+.hotline-card {
+  background: var(--pio-bg);
+  border-radius: var(--pio-radius);
+  border: 1px solid var(--pio-border);
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  transition: var(--pio-transition);
+  animation: cardFadeUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+  position: relative;
+  overflow: hidden;
+}
+
+.hotline-card:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.hotline-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.hotline-card:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.hotline-card:nth-child(4) {
+  animation-delay: 0.2s;
+}
+
+.hotline-card:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.hotline-card:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+.hotline-card:hover {
+  background: var(--pio-surface);
+  box-shadow: var(--pio-shadow-md);
+  transform: translateY(-4px);
+  border-color: rgba(155, 28, 46, 0.2);
+}
+
+.hotline-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--pio-crimson), var(--pio-crimson-light));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(155, 28, 46, 0.28);
+}
+
+.hotline-card-icon svg {
+  color: white;
+}
+
+.hotline-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.hotline-card-dept {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--pio-text-primary);
+  margin-bottom: 0.3rem;
+}
+
+.hotline-card-number {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--pio-crimson);
+  line-height: 1.6;
+}
+
+.hotline-card-number a {
+  color: var(--pio-crimson);
+  text-decoration: none;
+  display: block;
+  transition: var(--pio-transition);
+}
+
+.hotline-card-number a:hover {
+  color: var(--pio-crimson-dark);
+  text-decoration: underline;
+}
+
+/* ===========================
+     BACK TO HOME
+     =========================== */
+.contact-back-wrap {
   display: flex;
   justify-content: center;
-  margin-top: 60px;
-  width: 100%;
+  margin-top: 2.5rem;
 }
 
-.back-home-btn-contact {
-  background-color: #7a0c16;
+.contact-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--pio-navy);
   color: white;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.75rem 2rem;
+  border-radius: 30px;
   border: none;
-  padding: 12px 40px;
-  border-radius: 25px;
   cursor: pointer;
-  font-weight: bold;
-  font-size: 14px;
-  transition: background 0.2s;
+  transition: var(--pio-transition);
+  box-shadow: 0 4px 16px rgba(27, 42, 74, 0.25);
 }
 
-.back-home-btn-contact:hover {
-  background-color: #b11a29;
+.contact-back-btn:hover {
+  background: var(--pio-crimson);
+  box-shadow: 0 8px 24px rgba(155, 28, 46, 0.35);
+  transform: translateY(-2px);
 }
 
-/* RESPONSIVE DESIGN FOR MOBILE VIEWS */
-@media (max-width: 900px) {
-  .contact-grid-layout {
-    flex-direction: column;
-    gap: 30px;
+/* ===========================
+     ANIMATIONS (shared keyframes)
+     =========================== */
+@keyframes heroSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
   }
 
-  .hotline-grid {
-    grid-template-columns: 1fr;
-    /* Isang column na lang kapag mobile screen view */
-    gap: 20px;
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
   }
 
-  .contact-header+div,
-  .contact-page-wrapper {
-    margin-top: 40px !important;
-    padding-left: 20px !important;
-    padding-right: 20px !important;
-  }
-
-  .emergency-hotline-section {
-    margin-top: 50px;
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

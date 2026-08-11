@@ -1,0 +1,1539 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
+import { Download } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet.heat';
+import 'leaflet/dist/leaflet.css';
+import api from '../services/api';
+import AdminAnnouncement from './AdminAnnouncement';
+import RequestDetailModal from './RequestDetailModal';
+import MediaArchive from './MediaArchive';
+import AdminSidebar from './AdminSidebar';
+import AdminAuditLogs from './AdminAuditLogs';
+
+const GUMACA_CENTER = [13.9215, 122.1015];
+const GUMACA_BOUNDS = [
+    [13.7906657, 122.0193583],
+    [14.0030234, 122.2180937],
+];
+const GUMACA_BOUNDARY_URL = 'https://nominatim.openstreetmap.org/search?format=geojson&polygon_geojson=1&addressdetails=1&q=Gumaca%2C%20Quezon%2C%20Philippines';
+const ACCIDENT_TYPES = ['Motorcycle Accident', 'Vehicle Collision', 'Pedestrian Accident', 'Bicycle Accident', 'Other'];
+const DISASTER_TYPES = ['Flood', 'Strong Wind', 'Landslide', 'Fire', 'Storm Surge', 'Other'];
+
+const isWithinGumacaBounds = (lat, lng) => (
+    lat >= GUMACA_BOUNDS[0][0]
+    && lat <= GUMACA_BOUNDS[1][0]
+    && lng >= GUMACA_BOUNDS[0][1]
+    && lng <= GUMACA_BOUNDS[1][1]
+);
+
+function hashString(value = '') {
+    return String(value).split('').reduce((hash, char) => (
+        ((hash << 5) - hash + char.charCodeAt(0)) >>> 0
+    ), 0);
+}
+
+function getBarangayFallbackCoordinate(barangay, index) {
+    const hash = hashString(barangay || `request-${index}`);
+    const lat = 13.835 + ((hash % 1000) / 999) * 0.115;
+    const lng = 122.045 + ((Math.floor(hash / 1000) % 1000) / 999) * 0.145;
+    return [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
+}
+
+function getMarkerCoordinate(point, index) {
+    const lat = Number(point.latitude);
+    const lng = Number(point.longitude);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && isWithinGumacaBounds(lat, lng)) {
+        return [lat, lng];
+    }
+
+    return getBarangayFallbackCoordinate(
+        point.requester_barangay_display || point.barangay || point.requester_barangay,
+        index
+    );
+}
+
+function getReportText(point) {
+    return `${point.request_type || ''} ${point.request_type_display || ''} ${point.details || ''}`.toLowerCase();
+}
+
+function includesAny(text, terms) {
+    return terms.some((term) => text.includes(term));
+}
+
+function getAccidentType(point) {
+    const text = getReportText(point);
+    if (includesAny(text, ['motorcycle', 'motorbike'])) return 'Motorcycle Accident';
+    if (includesAny(text, ['collision', 'vehicle', 'car ', 'truck', 'bus', 'jeep'])) return 'Vehicle Collision';
+    if (includesAny(text, ['pedestrian', 'hit and run', 'hit-and-run'])) return 'Pedestrian Accident';
+    if (includesAny(text, ['bicycle', 'bike'])) return 'Bicycle Accident';
+    if (includesAny(text, ['accident', 'crash', 'injury', 'injured', 'fatal'])) return 'Other';
+    return null;
+}
+
+function getDisasterType(point) {
+    const text = getReportText(point);
+    if (includesAny(text, ['flood', 'baha', 'rainfall'])) return 'Flood';
+    if (includesAny(text, ['strong wind', 'wind', 'hanging', 'gust'])) return 'Strong Wind';
+    if (includesAny(text, ['landslide', 'erosion'])) return 'Landslide';
+    if (includesAny(text, ['fire', 'sunog'])) return 'Fire';
+    if (includesAny(text, ['storm surge', 'coastal surge'])) return 'Storm Surge';
+    if (includesAny(text, ['disaster', 'storm', 'typhoon', 'evacuation', 'calamity'])) return 'Other';
+    return null;
+}
+
+function countMatches(records, terms) {
+    return records.reduce((total, record) => total + (includesAny(getReportText(record), terms) ? 1 : 0), 0);
+}
+
+function getAttachmentRequesterName(item) {
+    if (item.requester_name) return item.requester_name;
+    if (item.request && typeof item.request === 'object') {
+        const requester = item.request.requester || {};
+        return requester.contact_person || requester.agency_name || requester.email || `Request #${item.request.request_id}`;
+    }
+    if (item.request) {
+        return `Request #${item.request}`;
+    }
+    return 'Unknown requester';
+}
+
+function getMonthKey(value) {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) return 'Unknown';
+    return date.toISOString().slice(0, 7);
+}
+
+function summarizeByMonth(records) {
+    const counts = records.reduce((acc, record) => {
+        const key = getMonthKey(record.submitted_at);
+        acc[key] = (acc[key] || 0) + 1;
+        return acc;
+    }, {});
+    return Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([month, total]) => ({ month, total }));
+}
+
+function summarizeByType(records, types, typeGetter) {
+    return types.map((type) => ({
+        type,
+        count: records.filter((record) => (typeGetter(record) || 'Other') === type).length,
+    }));
+}
+
+function getRiskLabel(count, highText, mediumText, lowText) {
+    if (count >= 5) return highText;
+    if (count >= 2) return mediumText;
+    return lowText;
+}
+
+function summarizeBarangays(records, highText, mediumText, lowText) {
+    const counts = records.reduce((acc, record) => {
+        const barangay = record.requester_barangay_display || record.barangay || 'Unknown Barangay';
+        acc[barangay] = (acc[barangay] || 0) + 1;
+        return acc;
+    }, {});
+
+    return Object.entries(counts)
+        .map(([barangay, count]) => ({
+            barangay,
+            count,
+            label: getRiskLabel(count, highText, mediumText, lowText),
+        }))
+        .sort((a, b) => b.count - a.count);
+}
+
+function getMostCommon(items, emptyLabel = 'No Data') {
+    const best = [...items].sort((a, b) => b.count - a.count)[0];
+    return best?.count ? best.type || best.barangay : emptyLabel;
+}
+
+function maxMetric(values) {
+    return values?.length ? Math.max(...values) : 0;
+}
+
+function toLatLngRing(ring) {
+    return ring.map(([lng, lat]) => [lat, lng]);
+}
+
+function getBoundaryMaskRings(geoJson) {
+    const feature = geoJson?.features?.[0];
+    const geometry = feature?.geometry;
+    if (!geometry) return null;
+
+    const outerWorldRing = [
+        [90, -180],
+        [90, 180],
+        [-90, 180],
+        [-90, -180],
+    ];
+
+    if (geometry.type === 'Polygon') {
+        return [outerWorldRing, ...geometry.coordinates.map(toLatLngRing)];
+    }
+
+    if (geometry.type === 'MultiPolygon') {
+        return [
+            outerWorldRing,
+            ...geometry.coordinates.flatMap((polygon) => polygon.map(toLatLngRing)),
+        ];
+    }
+
+    return null;
+}
+
+function GumacaBoundaryLayers() {
+    const map = useMap();
+
+    useEffect(() => {
+        let cancelled = false;
+        const createdLayers = [];
+
+        async function loadBoundary() {
+            const response = await fetch(GUMACA_BOUNDARY_URL);
+            const geoJson = await response.json();
+            if (cancelled) return;
+
+            if (!map.getPane('gumaca-mask')) {
+                map.createPane('gumaca-mask');
+                map.getPane('gumaca-mask').style.zIndex = 430;
+            }
+            if (!map.getPane('gumaca-boundary')) {
+                map.createPane('gumaca-boundary');
+                map.getPane('gumaca-boundary').style.zIndex = 460;
+            }
+            if (!map.getPane('gumaca-labels')) {
+                map.createPane('gumaca-labels');
+                map.getPane('gumaca-labels').style.zIndex = 470;
+            }
+
+            const maskRings = getBoundaryMaskRings(geoJson);
+            if (maskRings) {
+                const maskLayer = L.polygon(maskRings, {
+                    pane: 'gumaca-mask',
+                    stroke: false,
+                    fillColor: '#ffffff',
+                    fillOpacity: 0.12,
+                    fillRule: 'evenodd',
+                    interactive: false,
+                }).addTo(map);
+                createdLayers.push(maskLayer);
+            }
+
+            const boundaryLayer = L.geoJSON(geoJson, {
+                pane: 'gumaca-boundary',
+                style: {
+                    color: '#000',
+                    weight: 3,
+                    dashArray: '6,4',
+                    fillColor: 'transparent',
+                    fillOpacity: 0,
+                },
+                onEachFeature: (feature, layer) => {
+                    const props = feature.properties || {};
+                    const isBarangay = props.admin_level === '10' || props.place === 'barangay';
+                    if (isBarangay && props.name) {
+                        layer.bindTooltip(props.name, {
+                            permanent: true,
+                            direction: 'center',
+                            pane: 'gumaca-labels',
+                            className: 'barangay-map-label',
+                        });
+                    }
+                },
+            }).addTo(map);
+            createdLayers.push(boundaryLayer);
+
+            const boundaryBounds = boundaryLayer.getBounds();
+            map.fitBounds(boundaryBounds, { padding: [20, 20] });
+            map.setMaxBounds(boundaryBounds);
+            map.options.maxBoundsViscosity = 1;
+        }
+
+        loadBoundary().catch(() => {
+            if (cancelled) return;
+            map.fitBounds(GUMACA_BOUNDS, { padding: [20, 20] });
+            map.setMaxBounds(GUMACA_BOUNDS);
+            map.options.maxBoundsViscosity = 1;
+        });
+
+        return () => {
+            cancelled = true;
+            createdLayers.forEach((layer) => {
+                map.removeLayer(layer);
+            });
+        };
+    }, [map]);
+
+    return null;
+}
+
+function HeatmapLayer({ points }) {
+    const map = useMap();
+
+    useEffect(() => {
+        if (!points.length || !L.heatLayer) return undefined;
+
+        const layer = L.heatLayer(points, {
+            radius: 34,
+            blur: 22,
+            maxZoom: 14,
+            gradient: {
+                0.2: '#22c55e',
+                0.55: '#f97316',
+                1: '#dc2626',
+            },
+        }).addTo(map);
+
+        return () => {
+            map.removeLayer(layer);
+        };
+    }, [map, points]);
+
+    return null;
+}
+
+function MiniLineChart({ data, color = '#2563eb' }) {
+    const formatMonthLabel = (monthStr) => {
+        try {
+            const date = new Date(monthStr + '-01');
+            return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+        } catch {
+            return monthStr?.slice(5) || 'N/A';
+        }
+    };
+
+    const values = data.length ? data.map((item) => item.total ?? item.count ?? 0) : [0];
+    const maxValue = Math.max(...values, 1);
+    const width = 640;
+    const height = 280;
+    const padding = { top: 30, right: 40, bottom: 50, left: 50 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+
+    const points = data.map((item, index) => {
+        const x = padding.left + (chartWidth / Math.max(data.length - 1, 1)) * index;
+        const y = padding.top + chartHeight - (chartHeight * (item.total ?? item.count ?? 0)) / maxValue;
+        return { ...item, x, y, value: item.total ?? item.count ?? 0 };
+    });
+
+    const linePath = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+    const areaPath = `${linePath} L ${points[points.length - 1]?.x || padding.left} ${padding.top + chartHeight} L ${points[0]?.x || padding.left} ${padding.top + chartHeight} Z`;
+
+    return (
+        <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', overflow: 'visible' }}>
+            <defs>
+                <linearGradient id={`grad-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+                    <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+                </linearGradient>
+            </defs>
+            {/* Background */}
+            <rect x={padding.left} y={padding.top} width={chartWidth} height={chartHeight} rx="12" fill="#f8fafc" />
+            {/* Grid lines */}
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => (
+                <line
+                    key={`grid-${ratio}`}
+                    x1={padding.left}
+                    y1={padding.top + chartHeight * (1 - ratio)}
+                    x2={padding.left + chartWidth}
+                    y2={padding.top + chartHeight * (1 - ratio)}
+                    stroke="#e5e7eb"
+                    strokeWidth="0.5"
+                    strokeDasharray="3,3"
+                />
+            ))}
+            {/* Area under line */}
+            {linePath && <path d={areaPath} fill={`url(#grad-${color.replace('#', '')})`} />}
+            {/* Trend line */}
+            {linePath && <path d={linePath} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+            {/* Points and labels */}
+            {points.map((point, index) => (
+                <g key={`point-${index}`}>
+                    <circle cx={point.x} cy={point.y} r="5" fill="#fff" stroke={color} strokeWidth="2.5" />
+                    <text
+                        x={point.x}
+                        y={padding.top + chartHeight + 25}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontWeight="500"
+                        fill="#374151"
+                    >
+                        {formatMonthLabel(point.month)}
+                    </text>
+                    {point.value > 0 && (
+                        <text
+                            x={point.x}
+                            y={point.y - 12}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontWeight="600"
+                            fill={color}
+                            opacity="0.8"
+                        >
+                            {point.value}
+                        </text>
+                    )}
+                </g>
+            ))}
+            {/* Y-axis label */}
+            <text x="15" y={padding.top + chartHeight / 2} textAnchor="middle" fontSize="11" fill="#6b7280" transform={`rotate(-90 15 ${padding.top + chartHeight / 2})`}>
+                Count
+            </text>
+        </svg>
+    );
+}
+
+function AnalyticsKpiCards({ items }) {
+    return (
+        <div className="analytics-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem' }}>
+            {items.map((item) => (
+                <div key={item.label} style={{
+                    background: '#f8fbff',
+                    borderRadius: '14px',
+                    padding: '1.2rem 1.5rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    border: '1px solid #e8eff9',
+                    minHeight: '100px',
+                    gap: '1rem',
+                }}>
+                    <strong>{item.value}</strong>
+                    <span>{item.label}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function HorizontalBars({ data, color = '#2563eb' }) {
+    const maxValue = Math.max(...data.map((item) => item.count), 1);
+    return (
+        <div style={{ display: 'grid', gap: '0.85rem' }}>
+            {data.map((item, index) => (
+                <div key={`${item.type || item.barangay}-${index}`} style={{ display: 'grid', gridTemplateColumns: '100px 1fr 50px', gap: '1rem', alignItems: 'center' }}>
+                    <strong style={{ fontSize: '0.9rem', color: '#1f2937' }}>{item.type || item.barangay}</strong>
+                    <div style={{ background: '#e5e7eb', height: '20px', borderRadius: '4px', overflow: 'hidden' }}>
+                        <div style={{
+                            height: '100%',
+                            width: `${(item.count / maxValue) * 100}%`,
+                            background: color,
+                            borderRadius: '4px',
+                        }} />
+                    </div>
+                    <div style={{ textAlign: 'right', fontWeight: 'bold', color: color }}>{item.count}</div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+export default function AdminDashboard() {
+    const navigate = useNavigate();
+    const username = localStorage.getItem('adminUsername');
+    const token = localStorage.getItem('adminAccessToken');
+    const [activeSection, setActiveSection] = useState('overview');
+    const [requests, setRequests] = useState([]);
+    const [analytics, setAnalytics] = useState([]);
+    const [logs, setLogs] = useState([]);
+    const [attachments, setAttachments] = useState([]);
+    const [statusOptions, setStatusOptions] = useState({});
+    const [detailId, setDetailId] = useState(null);
+    const [statistics, setStatistics] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
+    const [monthlyOverview, setMonthlyOverview] = useState([]);
+    const [geoData, setGeoData] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [reportMessage, setReportMessage] = useState('');
+    const [approvalModal, setApprovalModal] = useState({ show: false, requestId: null, type: null });
+    const [approvalRemarks, setApprovalRemarks] = useState('');
+    const [reportType, setReportType] = useState('weekly');
+    const [reportStartDate, setReportStartDate] = useState(() => {
+        const d = new Date();
+        d.setDate(d.getDate() - 7);
+        return d.toISOString().slice(0, 10);
+    });
+    const [reportEndDate, setReportEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [reportCategory, setReportCategory] = useState('all');
+    const [reportStatus, setReportStatus] = useState('all');
+    const [mediaSearch, setMediaSearch] = useState('');
+    const [mediaCategory, setMediaCategory] = useState('all');
+    const [mediaYear, setMediaYear] = useState('all');
+    const [uploadFiles, setUploadFiles] = useState([]);
+    const [uploadRequestId, setUploadRequestId] = useState('');
+    const [uploadStatus, setUploadStatus] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const [analyticsTab, setAnalyticsTab] = useState('requests');
+    const [generatedAdvisory, setGeneratedAdvisory] = useState('');
+    const [weatherForecast, setWeatherForecast] = useState(null);
+    const [accidentAnalytics, setAccidentAnalytics] = useState(null);
+    const [disasterAnalytics, setDisasterAnalytics] = useState(null);
+    const [predictiveAdvisory, setPredictiveAdvisory] = useState(null);
+
+    useEffect(() => {
+        if (token) {
+            fetchDashboardData();
+        }
+    }, [token]);
+
+    useEffect(() => {
+        if (!uploadRequestId && requests.length) {
+            setUploadRequestId(requests[0].request_id);
+        }
+    }, [requests, uploadRequestId]);
+
+    useEffect(() => {
+        if (analyticsTab !== 'disasters' || weatherForecast) return;
+
+        fetch('https://api.open-meteo.com/v1/forecast?latitude=13.9215&longitude=122.1015&daily=precipitation_probability_max,precipitation_sum,wind_gusts_10m_max&forecast_days=3&timezone=Asia%2FManila')
+            .then((response) => response.json())
+            .then((data) => setWeatherForecast(data.daily || null))
+            .catch(() => setWeatherForecast({ unavailable: true }));
+    }, [analyticsTab, weatherForecast]);
+
+    const handleLogout = () => {
+        localStorage.removeItem('adminAccessToken');
+        localStorage.removeItem('adminRefreshToken');
+        localStorage.removeItem('adminUsername');
+        navigate('/admin/login');
+    };
+
+    const fetchDashboardData = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes, accidentRes, disasterRes, advisoryRes] = await Promise.all([
+                api.get('/requests/?page_size=10&ordering=-submitted_at'),
+                api.get('/requests/?page_size=1&status=pending'),
+                api.get('/requests/?page_size=1&status=approved'),
+                api.get('/requests/?page_size=1&status=rejected'),
+                api.get('/statuses/'),
+                api.get('/requests/analytics/'),
+                api.get('/requests/monthly_summary/'),
+                api.get('/dashboard/stats/'),
+                api.get('/activity-logs/?page_size=10'),
+                api.get('/attachments/?page_size=100&ordering=-attachment_id'),
+                api.get('/analytics/accidents/'),
+                api.get('/analytics/disasters/'),
+                api.get('/analytics/disasters/predictive-advisory/'),
+            ]);
+
+            setRequests(requestRes.data.results);
+            setStatistics({
+                total: requestRes.data.count,
+                pending: pendingRes.data.count,
+                approved: approvedRes.data.count,
+                rejected: rejectedRes.data.count,
+            });
+            const attachmentsList = Array.isArray(attachmentRes.data)
+                ? attachmentRes.data
+                : attachmentRes.data?.results || [];
+            setAttachments(attachmentsList);
+
+            const statusMap = {};
+            // Support both paginated and non-paginated responses
+            const statusItems = Array.isArray(statusRes.data)
+                ? statusRes.data
+                : statusRes.data?.results || [];
+            statusItems.forEach((item) => {
+                statusMap[item.status_name.toLowerCase()] = item.status_id;
+            });
+            setStatusOptions(statusMap);
+            setAnalytics(analyticsRes.data);
+            setMonthlyOverview(monthlyRes.data);
+            setGeoData(dashboardRes.data.geo_data || []);
+            setLogs(logsRes.data.results);
+            setAccidentAnalytics(accidentRes.data);
+            setDisasterAnalytics(disasterRes.data);
+            setPredictiveAdvisory(advisoryRes.data);
+        } catch (err) {
+            if (err.response?.status === 401) {
+                handleLogout();
+                return;
+            }
+            const serverMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setError(
+                serverMsg || 'Unable to load dashboard data. Please refresh or try again later.'
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleApproveRequest = (requestId) => {
+        setApprovalModal({ show: true, requestId, type: 'approve' });
+        setApprovalRemarks('');
+    };
+
+    const handleRejectRequest = (requestId) => {
+        setApprovalModal({ show: true, requestId, type: 'reject' });
+        setApprovalRemarks('');
+    };
+
+    const handleSubmitApproval = async () => {
+        const { requestId, type } = approvalModal;
+        try {
+            await api.post('/approvals/', {
+                request: requestId,
+                approval_status: type === 'approve' ? 'approved' : 'rejected',
+                remarks: approvalRemarks || '',
+            });
+            setReportMessage(`Request ${type === 'approve' ? 'approved' : 'rejected'} successfully!`);
+            setApprovalModal({ show: false, requestId: null, type: null });
+            setApprovalRemarks('');
+            fetchDashboardData();
+        } catch (err) {
+            const errMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setError(`Could not ${type} request: ${errMsg}`);
+        }
+    };
+
+    const handleExportExcel = async () => {
+        setReportMessage('Preparing download...');
+        try {
+            const params = {};
+            if (reportType) params.report_type = reportType;
+            if (reportStartDate) params.start_date = reportStartDate;
+            if (reportEndDate) params.end_date = reportEndDate;
+            if (reportCategory && reportCategory !== 'all') params.category = reportCategory;
+            if (reportStatus && reportStatus !== 'all') params.status = reportStatus;
+
+            const response = await api.get('/requests/export_excel/', { params, responseType: 'blob' });
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `PIO_Requests_${reportStartDate || 'start'}_${reportEndDate || 'end'}.xlsx`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+            setReportMessage('Download started.');
+        } catch (err) {
+            const errMsg = err.response?.data?.detail || err.message || 'Failed to generate report.';
+            setReportMessage(`Failed to generate report: ${errMsg}`);
+        }
+    };
+
+    const sectionCards = [
+        {
+            key: 'overview',
+            title: 'Overview',
+            description: 'See high-level dashboard metrics and trends.',
+        },
+        {
+            key: 'manage',
+            title: 'Manage Requests',
+            description: 'Review and update incoming requests quickly.',
+        },
+        {
+            key: 'analytics',
+            title: 'Analytics',
+            description: 'Track trends, request volume, and status breakdowns.',
+        },
+        {
+            key: 'reports',
+            title: 'Reports',
+            description: 'Export request summaries and performance data.',
+        },
+        {
+            key: 'mediaArchive',
+            title: 'Media Archive',
+            description: 'Browse archived images, videos and documents.',
+        },
+        {
+            key: 'gallery',
+            title: 'Media Gallery',
+            description: 'Browse uploaded media attachments and previews.',
+        },
+        {
+            key: 'logs',
+            title: 'Audit Logs',
+            description: 'Review activity history for accountability.',
+        },
+        {
+            key: 'announcements',
+            title: 'Announcements',
+            description: 'Create and manage public announcements.',
+        },
+    ];
+
+    const renderManageSection = () => {
+        if (loading) {
+            return <p>Loading requests…</p>;
+        }
+
+        if (!requests.length) {
+            return <p>No requests found yet.</p>;
+        }
+
+        return (
+            <div style={{ display: 'grid', gap: '1rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                    <thead>
+                        <tr style={{ background: '#f5f7fb' }}>
+                            <th style={thStyle}>ID</th>
+                            <th style={thStyle}>Requester</th>
+                            <th style={thStyle}>Type</th>
+                            <th style={thStyle}>Status</th>
+                            <th style={thStyle}>Submitted</th>
+                            <th style={thStyle}>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {requests.map((item) => (
+                            <tr key={item.request_id} style={{ borderBottom: '1px solid #e9ecef' }}>
+                                <td style={tdStyle}>{item.request_id}</td>
+                                <td style={tdStyle}>{item.requester_name || item.requester?.contact_person || item.requester?.agency_name || item.requester?.email || 'Unknown'}</td>
+                                <td
+                                    style={{ ...tdStyle, cursor: 'pointer', color: '#0563c1', textDecoration: 'underline' }}
+                                    onClick={() => setDetailId(item.request_id)}
+                                >
+                                    {item.request_type_display || item.request_type}
+                                </td>
+                                <td style={tdStyle}>
+                                    {((item.status_name || item.status?.status_name || 'pending').toLowerCase() === 'pending') ? 'Pending' : 'Completed'}
+                                </td>
+                                <td style={tdStyle}>{new Date(item.submitted_at).toLocaleString()}</td>
+                                <td style={tdStyle}>
+                                    {(() => {
+                                        const status = (item.status_name || item.status?.status_name || 'pending').toLowerCase();
+                                        const isCitizenComplaint = (item.request_type || '').toLowerCase() === 'citizen_complaint' || (item.request_type_display || '').toLowerCase().includes('complaint');
+                                        const isPending = status === 'pending';
+                                        const isApproved = status === 'approved';
+                                        const isRejected = status === 'rejected';
+
+                                        if (isPending) {
+                                            if (isCitizenComplaint) {
+                                                return (
+                                                    <button
+                                                        onClick={() => setDetailId(item.request_id)}
+                                                        style={actionButtonStyle}
+                                                    >
+                                                        View
+                                                    </button>
+                                                );
+                                            } else {
+                                                return (
+                                                    <>
+                                                        <button
+                                                            onClick={() => handleApproveRequest(item.request_id)}
+                                                            style={actionButtonStyle}
+                                                        >
+                                                            Approve
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleRejectRequest(item.request_id)}
+                                                            style={{ ...actionButtonStyle, background: '#e54b4b' }}
+                                                        >
+                                                            Reject
+                                                        </button>
+                                                    </>
+                                                );
+                                            }
+                                        } else {
+                                            return (
+                                                <span style={{ color: '#555', fontWeight: '600' }}>
+                                                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Completed'}
+                                                </span>
+                                            );
+                                        }
+                                    })()}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    };
+
+    const getStatusPieSegments = () => {
+        const { pending, approved, rejected } = statistics;
+        const totalCount = pending + approved + rejected;
+        if (!totalCount) return [];
+
+        const colors = {
+            pending: '#f0ad4e',
+            approved: '#28a745',
+            rejected: '#dc3545',
+        };
+
+        const slices = [
+            { key: 'pending', value: pending, label: 'Pending', color: colors.pending },
+            { key: 'approved', value: approved, label: 'Approved', color: colors.approved },
+            { key: 'rejected', value: rejected, label: 'Rejected', color: colors.rejected },
+        ].filter((slice) => slice.value > 0);
+
+        let startAngle = -90;
+        return slices.map((slice) => {
+            const angle = (slice.value / totalCount) * 360;
+            const endAngle = startAngle + angle;
+            const largeArcFlag = angle > 180 ? 1 : 0;
+            const radius = 80;
+            const cx = 100;
+            const cy = 100;
+            const x1 = cx + radius * Math.cos((Math.PI / 180) * startAngle);
+            const y1 = cy + radius * Math.sin((Math.PI / 180) * startAngle);
+            const x2 = cx + radius * Math.cos((Math.PI / 180) * endAngle);
+            const y2 = cy + radius * Math.sin((Math.PI / 180) * endAngle);
+            const path = `M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+            startAngle = endAngle;
+            return { ...slice, path };
+        });
+    };
+
+    const isImageUrl = (url) => {
+        if (!url || typeof url !== 'string') return false;
+        return /\.(jpe?g|png|gif|webp|svg)$/i.test(url.split('?')[0]);
+    };
+
+    const buildMediaUrl = (path) => {
+        if (!path || typeof path !== 'string') return '';
+        if (/^https?:\/\//i.test(path)) return path;
+        const baseApi = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+        const baseUrl = baseApi.replace(/\/api\/?$/, '');
+        if (path.startsWith('/')) {
+            return `${baseUrl}${path}`;
+        }
+        if (path.startsWith('media/')) {
+            return `${baseUrl}/${path}`;
+        }
+        return `${baseUrl}/media/${path}`;
+    };
+
+    const renderAnalyticsSection = () => {
+        if (loading) {
+            return <p>Loading analytics…</p>;
+        }
+
+        const pieSegments = getStatusPieSegments();
+        const statusTotal = statistics.pending + statistics.approved + statistics.rejected;
+        const markerData = (geoData || []).map((point, index) => ({
+            ...point,
+            markerPosition: getMarkerCoordinate(point, index),
+        }));
+        const emptyAnalytics = {
+            cards: {},
+            monthly: [],
+            heatmap: [],
+            type_distribution: [],
+            barangays: [],
+            severity_distribution: [],
+        };
+        const accidentData = accidentAnalytics || emptyAnalytics;
+        const disasterData = disasterAnalytics || emptyAnalytics;
+        const advisoryData = predictiveAdvisory || {};
+        const advisoryBarangays = advisoryData.affected_barangays || [];
+        const maxRainChance = maxMetric(weatherForecast?.precipitation_probability_max);
+        const maxRainfall = maxMetric(weatherForecast?.precipitation_sum);
+        const maxWindGust = maxMetric(weatherForecast?.wind_gusts_10m_max);
+        const advisoryRisk = advisoryData.risk_level || 'Low';
+        const advisoryConfidence = advisoryData.confidence_score || 0;
+        const commonDisaster = advisoryData.disaster_type || disasterData.cards?.most_common_disaster || 'Flood';
+        const renderAnalyticsTabs = () => (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.5rem', alignItems: 'center' }}>
+                <span style={{ color: '#475569', fontWeight: 700 }}>Analytics:</span>
+                {[
+                    { key: 'requests', label: 'Requests' },
+                    { key: 'accidents', label: 'Accidents' },
+                    { key: 'disasters', label: 'Disasters' },
+                ].map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setAnalyticsTab(tab.key)}
+                        style={{
+                            padding: '0.85rem 1.1rem',
+                            borderRadius: '999px',
+                            border: '1px solid transparent',
+                            background: analyticsTab === tab.key ? '#0f172a' : '#f8fafc',
+                            color: analyticsTab === tab.key ? '#fff' : '#374151',
+                            cursor: 'pointer',
+                            fontWeight: 700,
+                            boxShadow: analyticsTab === tab.key ? '0 12px 30px rgba(15, 23, 42, 0.12)' : 'none',
+                            transition: 'background 0.2s ease, color 0.2s ease',
+                        }}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+        );
+        const renderHeatmap = (title, heatmapPoints) => (
+            <div style={panelStyle}>
+                <h3>{title}</h3>
+                <div style={{ height: '420px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
+                    <MapContainer
+                        center={GUMACA_CENTER}
+                        zoom={12}
+                        style={{ height: '100%', width: '100%' }}
+                        scrollWheelZoom={false}
+                        maxBounds={GUMACA_BOUNDS}
+                        maxBoundsViscosity={1}
+                        minZoom={11}
+                    >
+                        <TileLayer
+                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+                        <GumacaBoundaryLayers />
+                        <HeatmapLayer points={(heatmapPoints || []).map((point) => [point.lat, point.lng, point.intensity || 0.85])} />
+                    </MapContainer>
+                </div>
+            </div>
+        );
+        const renderRankings = (title, items, countLabel, badgeLabel) => (
+            <div style={panelStyle}>
+                <h3>{title}</h3>
+                <div style={{ display: 'grid', gap: '0.75rem' }}>
+                    {(items.length ? items : [{ barangay: 'No Gumaca records yet', count: 0, label: 'Low' }]).slice(0, 6).map((item, idx) => (
+                        <div key={`${item.barangay}-${idx}`} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.75rem', alignItems: 'center', padding: '0.8rem', background: '#fff', border: '1px solid #e5e7eb', borderRadius: '10px' }}>
+                            <strong style={{ color: '#1f2937' }}>{item.barangay}</strong>
+                            <span style={{ color: '#64748b' }}>{countLabel}: {item.count}</span>
+                            <span style={{ padding: '0.25rem 0.55rem', borderRadius: '999px', background: item.label.includes('High') ? '#fee2e2' : item.label.includes('Medium') ? '#ffedd5' : '#dcfce7', color: '#1f2937', fontSize: '0.8rem', fontWeight: 700 }}>{item.label || badgeLabel}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+        const renderIncidentAnalytics = (kind) => {
+            const isAccident = kind === 'accidents';
+            const data = isAccident ? accidentData : disasterData;
+            const cards = data.cards || {};
+            const typeData = data.type_distribution || [];
+            const rankedBarangays = data.barangays || [];
+            const severityData = data.severity_distribution || [];
+            const trendTitle = isAccident ? 'Accident Trend Analysis' : 'Disaster Trend Analysis';
+            const heatTitle = isAccident ? 'Accident Heatmap - Gumaca, Quezon' : 'Disaster Heatmap - Gumaca, Quezon';
+            const barColor = isAccident ? '#dc2626' : '#2563eb';
+
+            return (
+                <div style={{ display: 'grid', gap: '1.5rem' }}>
+                    <AnalyticsKpiCards items={isAccident ? [
+                        { label: 'Total Accident Reports', value: cards.total || 0 },
+                        { label: 'Injured Persons', value: cards.injured || 0 },
+                        { label: 'Fatalities', value: cards.fatalities || 0 },
+                        { label: 'Most Common Accident Type', value: cards.most_common_type || 'No Data' },
+                        { label: 'High Risk Barangays', value: cards.high_risk_barangays || 0 },
+                    ] : [
+                        { label: 'Total Disaster Reports', value: cards.total || 0 },
+                        { label: 'Active Advisories', value: cards.active_advisories || 0 },
+                        { label: 'Affected Families', value: cards.affected_families || 0 },
+                        { label: 'Most Common Disaster', value: cards.most_common_disaster || 'No Data' },
+                        { label: 'High Risk Barangays', value: cards.high_risk_barangays || 0 },
+                    ]} />
+                    <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
+                        <div style={panelStyle}>
+                            <h3>{trendTitle}</h3>
+                            <MiniLineChart data={data.monthly || []} color={barColor} />
+                        </div>
+                        <div style={panelStyle}>
+                            <h3>{isAccident ? 'Accident Type Distribution' : 'Disaster Type Distribution'}</h3>
+                            <HorizontalBars data={typeData} color={barColor} />
+                        </div>
+                    </div>
+                    {renderHeatmap(heatTitle, data.heatmap || [])}
+                    <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+                        {renderRankings(isAccident ? 'High Risk Barangays' : 'Affected Barangays Ranking', rankedBarangays, isAccident ? 'Accident Count' : 'Disaster Count', isAccident ? 'Risk Badge' : 'Impact Level')}
+                        <div style={panelStyle}>
+                            <h3>{isAccident ? 'Accident Severity Distribution' : 'Disaster Severity Distribution'}</h3>
+                            <HorizontalBars data={severityData} color={isAccident ? '#f97316' : '#0f766e'} />
+                        </div>
+                    </div>
+                    {!isAccident && (
+                        <div style={panelStyle}>
+                            <h3>Predictive Disaster Advisory</h3>
+                            <div className="analytics-responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+                                <div style={statCardStyle}><strong>{advisoryRisk}</strong><span>Risk Level</span></div>
+                                <div style={statCardStyle}><strong>{advisoryConfidence}%</strong><span>Confidence Score</span></div>
+                                <div style={statCardStyle}><strong>{advisoryData.forecast_period || 'Next 72 hours'}</strong><span>Forecast Period</span></div>
+                            </div>
+                            <div style={{ display: 'grid', gap: '1rem' }}>
+                                <div style={{ background: '#f8fafc', border: '1px solid #dbe6f3', borderRadius: '12px', padding: '1rem' }}>
+                                    <strong>Weather Forecast Signal</strong>
+                                    {weatherForecast?.unavailable ? (
+                                        <p style={{ marginTop: '0.5rem', color: '#64748b' }}>Forecast data is currently unavailable.</p>
+                                    ) : (
+                                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.75rem' }}>
+                                            <span style={{ color: '#334155' }}>Rain chance: <strong>{maxRainChance}%</strong></span>
+                                            <span style={{ color: '#334155' }}>Rainfall: <strong>{maxRainfall} mm</strong></span>
+                                            <span style={{ color: '#334155' }}>Wind gusts: <strong>{maxWindGust} km/h</strong></span>
+                                        </div>
+                                    )}
+                                </div>
+                                <div>
+                                    <strong>Potentially Affected Barangays</strong>
+                                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+                                        {(advisoryBarangays.length ? advisoryBarangays : ['No barangays identified']).map((barangay) => (
+                                            <span key={barangay} style={{ padding: '0.35rem 0.7rem', borderRadius: '999px', background: '#eef2ff', color: '#1e3a8a', fontWeight: 700 }}>{barangay}</span>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong>Recommended Actions</strong>
+                                    <ul style={{ marginBottom: 0 }}>
+                                        {(advisoryData.recommended_actions || ['Publish Flood Advisory', 'Publish Rainfall Advisory', 'Update Evacuation Center Information', 'Coordinate with MDRRMO', 'Publish Emergency Hotline Information']).map((action) => <li key={action}>{action}</li>)}
+                                    </ul>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setGeneratedAdvisory(`${String(commonDisaster || 'FLOOD').toUpperCase()} ADVISORY\n\nBased on disaster trend analysis and weather information, ${advisoryBarangays.length ? `Barangays ${advisoryBarangays.join(', ')}` : 'selected barangays in Gumaca, Quezon'} are identified as potentially affected areas. Current risk level is ${advisoryRisk} with ${advisoryConfidence}% confidence. Residents are advised to monitor official announcements, prepare emergency supplies, and follow instructions from local authorities.\n\nRecommended actions: ${(advisoryData.recommended_actions || []).join('; ') || 'Coordinate with MDRRMO and publish emergency hotline information.'}`)}
+                                    style={{ ...buttonStyle, width: 'fit-content' }}
+                                >
+                                    Generate Advisory
+                                </button>
+                                {generatedAdvisory && (
+                                    <div style={{ background: '#f8fafc', border: '1px solid #dbe6f3', borderRadius: '12px', padding: '1rem', whiteSpace: 'pre-wrap', color: '#0f172a', lineHeight: 1.5 }}>
+                                        {generatedAdvisory}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        return (
+            <>
+                {renderAnalyticsTabs()}
+                {analyticsTab === 'accidents' && renderIncidentAnalytics('accidents')}
+                {analyticsTab === 'disasters' && renderIncidentAnalytics('disasters')}
+                {analyticsTab === 'requests' && (
+                    <div style={{ display: 'grid', gap: '1.5rem' }}>
+                        <AnalyticsKpiCards items={[
+                            { label: 'Total Requests', value: statistics.total },
+                            { label: 'Pending Requests', value: statistics.pending },
+                            { label: 'Approved Requests', value: statistics.approved },
+                            { label: 'Rejected Requests', value: statistics.rejected },
+                        ]} />
+
+                        <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '2.4fr 1fr', alignItems: 'stretch' }}>
+                            <div style={panelStyle}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                                    <div>
+                                        <h3 style={{ margin: 0 }}>Monthly requests</h3>
+                                        <p style={{ margin: '0.5rem 0 0', color: '#64748b', fontSize: '0.95rem' }}>Latest incoming requests trend.</p>
+                                    </div>
+                                    <span style={{ color: '#0b5cff', fontWeight: 700 }}>{monthlyOverview.length} months</span>
+                                </div>
+                                {monthlyOverview.length ? (
+                                    <MiniLineChart data={monthlyOverview.map((item) => ({ month: item.month, total: item.count }))} color="#0b5cff" />
+                                ) : (
+                                    <p>No monthly overview data available yet.</p>
+                                )}
+                            </div>
+
+                            <div style={panelStyle}>
+                                <h3 style={{ marginTop: 0, marginBottom: '1rem' }}>Status breakdown</h3>
+                                <HorizontalBars data={[
+                                    { type: 'Pending', count: statistics.pending },
+                                    { type: 'Approved', count: statistics.approved },
+                                    { type: 'Rejected', count: statistics.rejected },
+                                ]} color="#0b5cff" />
+                                <div style={{ marginTop: '1.5rem', padding: '1rem', background: '#f8fbff', borderRadius: '16px', border: '1px solid #e3ebfb' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155', fontWeight: 700 }}>
+                                        <span>Total</span>
+                                        <span>{statistics.total}</span>
+                                    </div>
+                                    <p style={{ marginTop: '0.75rem', color: '#64748b', fontSize: '0.95rem' }}>Request distribution across current statuses.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={panelStyle}>
+                            <h3>Municipality of Gumaca reference map</h3>
+                            <div style={{ height: '520px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
+                                <MapContainer
+                                    center={GUMACA_CENTER}
+                                    zoom={12}
+                                    style={{ height: '100%', width: '100%' }}
+                                    scrollWheelZoom={false}
+                                    maxBounds={GUMACA_BOUNDS}
+                                    maxBoundsViscosity={1}
+                                    minZoom={11}
+                                    zoomControl={true}
+                                >
+                                    <TileLayer
+                                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                    />
+                                    <GumacaBoundaryLayers />
+                                    {markerData.map((point, index) => {
+                                        const [lat, lng] = point.markerPosition;
+                                        const isComplaint = (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint');
+                                        const markerColor = isComplaint ? '#7c3aed' : '#dc2626';
+
+                                        return (
+                                            <CircleMarker
+                                                key={`request-marker-${point.request_id || index}`}
+                                                center={[lat, lng]}
+                                                radius={8}
+                                                pane="markerPane"
+                                                pathOptions={{
+                                                    color: '#ffffff',
+                                                    weight: 2,
+                                                    fillColor: markerColor,
+                                                    fillOpacity: 0.95,
+                                                }}
+                                            >
+                                                <Popup>
+                                                    <div style={{ minWidth: '180px', textAlign: 'left' }}>
+                                                        <strong>{point.agency_name || point.requester_name || 'Request'}</strong>
+                                                        <div style={{ marginTop: '0.25rem', fontSize: '0.85rem', color: '#64748b' }}>
+                                                            {point.request_type_display || point.request_type || 'Standard Request'}
+                                                        </div>
+                                                        <div style={{ marginTop: '0.25rem' }}>
+                                                            {point.address || point.requester_barangay_display || 'Unknown barangay'}
+                                                        </div>
+                                                        <div style={{ marginTop: '0.25rem', fontSize: '0.9rem', color: '#475569' }}>
+                                                            Status: {point.status_name || 'Unknown'}
+                                                        </div>
+                                                    </div>
+                                                </Popup>
+                                            </CircleMarker>
+                                        );
+                                    })}
+                                </MapContainer>
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', marginTop: '1rem', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#dc2626', border: '2px solid #fff', boxShadow: '0 0 0 1px #dc2626' }} />
+                                    <span style={{ color: '#334155', fontWeight: '600' }}>
+                                        Requests ({markerData.filter((point) => (point.request_type || '').toLowerCase() !== 'citizen_complaint' && !(point.request_type_display || '').toLowerCase().includes('complaint')).length})
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#7c3aed', border: '2px solid #fff', boxShadow: '0 0 0 1px #7c3aed' }} />
+                                    <span style={{ color: '#334155', fontWeight: '600' }}>
+                                        Complaints ({markerData.filter((point) => (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint')).length})
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={panelStyle}>
+                            <h3>Requests by barangay</h3>
+                            {analytics.length ? (
+                                <div style={{ display: 'grid', gap: '0.85rem' }}>
+                                    {analytics.slice(0, 6).map((entry) => (
+                                        <div key={entry.barangay} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.95rem 1rem', borderRadius: '14px', background: '#f8fbff', border: '1px solid #e3ebfb' }}>
+                                            <span style={{ color: '#0f172a', fontWeight: 700 }}>{entry.barangay}</span>
+                                            <span style={{ color: '#475569' }}>{entry.count}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p>No analytics data available yet.</p>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </>
+        );
+    };
+
+    const renderReportsSection = () => {
+        const reportTotal = statistics.total || 0;
+        const publishedCount = statistics.approved || 0;
+        const archivedCount = statistics.rejected || 0;
+
+        return (
+            <div style={{ display: 'grid', gap: '1rem' }}>
+                <div style={panelStyle}>
+                    <h3 style={{ margin: '0 0 0.5rem 0' }}>GENERATE REPORTS</h3>
+
+                    <div style={{ display: 'grid', gap: '0.75rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr 140px 140px 220px', gap: '0.5rem', alignItems: 'center' }}>
+                            <select value={reportType} onChange={(e) => setReportType(e.target.value)} style={{ padding: '0.6rem', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="custom">Custom</option>
+                            </select>
+
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                <input type="date" value={reportStartDate} onChange={(e) => setReportStartDate(e.target.value)} style={{ padding: '0.6rem', borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+                                <input type="date" value={reportEndDate} onChange={(e) => setReportEndDate(e.target.value)} style={{ padding: '0.6rem', borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+                            </div>
+
+                            <select value={reportCategory} onChange={(e) => setReportCategory(e.target.value)} style={{ padding: '0.6rem', borderRadius: '8px', border: '1px solid #e5e7eb' }} >
+                                <option value="all">All</option>
+                                <option value="news">News</option>
+                                <option value="event">Event</option>
+                                <option value="announcement">Announcement</option>
+                            </select>
+
+                            <select value={reportStatus} onChange={(e) => setReportStatus(e.target.value)} style={{ padding: '0.6rem', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                                <option value="all">All</option>
+                                <option value="approved">Approved</option>
+                                <option value="pending">Pending</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+
+                            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                                <button onClick={handleExportExcel} style={{ ...buttonStyle }}>Export Excel</button>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
+                            <div style={{ flex: 1, padding: '1rem', borderRadius: '10px', background: '#fff', border: '1px solid #e5eef9', textAlign: 'center' }}>
+                                <div style={{ color: '#6b7280' }}>Total Archives</div>
+                                <div style={{ fontSize: '1.6rem', fontWeight: '700' }}>{reportTotal}</div>
+                            </div>
+
+                            <div style={{ flex: 1, padding: '1rem', borderRadius: '10px', background: '#fff', border: '1px solid #e5eef9', textAlign: 'center' }}>
+                                <div style={{ color: '#6b7280' }}>Published Posts</div>
+                                <div style={{ fontSize: '1.6rem', fontWeight: '700', color: '#16a34a' }}>{publishedCount}</div>
+                            </div>
+
+                            <div style={{ flex: 1, padding: '1rem', borderRadius: '10px', background: '#fff', border: '1px solid #e5eef9', textAlign: 'center' }}>
+                                <div style={{ color: '#6b7280' }}>Archived Posts</div>
+                                <div style={{ fontSize: '1.6rem', fontWeight: '700', color: '#ef4444' }}>{archivedCount}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style={panelStyle}>
+                    <h3 style={{ margin: '0 0 0.75rem 0' }}>REPORT RESULTS</h3>
+
+                    <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #e6ecf7' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '720px' }}>
+                            <thead>
+                                <tr style={{ background: '#f5f7fb' }}>
+                                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Date</th>
+                                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Requester</th>
+                                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Types of Request</th>
+                                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(requests.slice(0, 10).length ? requests.slice(0, 10) : Array.from({ length: 5 })).map((item, idx) => {
+                                    const row = item || {};
+                                    const date = row.submitted_at ? new Date(row.submitted_at).toLocaleDateString() : `06/0${idx + 1}/2026`;
+                                    const requester = row.requester_name || row.requester?.contact_person || row.requester?.agency_name || row.requester?.email || 'Unknown';
+                                    const reqType = row.request_type_display || row.request_type || 'N/A';
+                                    const rawStatus = (row.status_name || row.status?.status_name || '').toLowerCase();
+                                    const status = rawStatus === 'approved' ? 'Published' : rawStatus === 'rejected' ? 'Archived' : (row.status_name || row.status?.status_name || 'Pending');
+                                    return (
+                                        <tr key={row.request_id || idx}>
+                                            <td style={{ padding: '0.75rem', borderTop: '1px solid #eef2f6' }}>{date}</td>
+                                            <td style={{ padding: '0.75rem', borderTop: '1px solid #eef2f6' }}>{requester}</td>
+                                            <td style={{ padding: '0.75rem', borderTop: '1px solid #eef2f6' }}>{reqType}</td>
+                                            <td style={{ padding: '0.75rem', borderTop: '1px solid #eef2f6' }}>{status}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style={{ marginTop: '0.75rem', color: '#6b7280' }}>
+                        Showing 1–10 of {reportTotal} records
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const handleUploadFilesChange = (event) => {
+        setUploadFiles(Array.from(event.target.files || []));
+        setUploadStatus('');
+    };
+
+    const handleUploadSubmit = async () => {
+        if (!uploadRequestId) {
+            setUploadStatus('Please select a request before uploading.');
+            return;
+        }
+        if (!uploadFiles.length) {
+            setUploadStatus('Please select at least one file to upload.');
+            return;
+        }
+
+        setUploading(true);
+        setUploadStatus('Uploading files...');
+
+        try {
+            for (const file of uploadFiles) {
+                const formData = new FormData();
+                formData.append('request', uploadRequestId);
+                formData.append('file_name', file.name);
+                formData.append('file_path', file);
+
+                await api.post('/attachments/', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+            }
+            setUploadStatus('Upload complete. Refreshing media list...');
+            setUploadFiles([]);
+            await fetchDashboardData();
+        } catch (err) {
+            const errMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setUploadStatus(`Upload failed: ${errMsg}`);
+        } finally {
+            setUploading(false);
+        }
+    };
+
+    const renderMediaArchiveSection = () => (
+        <MediaArchive
+            mediaSearch={mediaSearch}
+            setMediaSearch={setMediaSearch}
+            mediaCategory={mediaCategory}
+            setMediaCategory={setMediaCategory}
+            mediaYear={mediaYear}
+            setMediaYear={setMediaYear}
+            uploadRequestId={uploadRequestId}
+            setUploadRequestId={setUploadRequestId}
+            uploadFiles={uploadFiles}
+            setUploadFiles={setUploadFiles}
+            uploading={uploading}
+            setUploading={setUploading}
+            uploadStatus={uploadStatus}
+            setUploadStatus={setUploadStatus}
+            attachments={attachments}
+            requests={requests}
+            handleUploadSubmit={handleUploadSubmit}
+            handleUploadFilesChange={handleUploadFilesChange}
+            buildMediaUrl={buildMediaUrl}
+            isImageUrl={isImageUrl}
+            panelStyle={panelStyle}
+            buttonStyle={buttonStyle}
+        />
+    );
+
+    const handleDownloadAttachment = async (item) => {
+        const fileUrl = buildMediaUrl(item.file_path);
+
+        try {
+            const response = await fetch(fileUrl, { credentials: 'same-origin' });
+            if (!response.ok) {
+                throw new Error('Download failed');
+            }
+            const blob = await response.blob();
+            const link = document.createElement('a');
+            const objectUrl = window.URL.createObjectURL(blob);
+            link.href = objectUrl;
+            link.download = item.file_name || 'download';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+            const link = document.createElement('a');
+            link.href = fileUrl;
+            link.download = item.file_name || 'download';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+    };
+
+    const renderMediaGallerySection = () => (
+        <div style={{ display: 'grid', gap: '1.5rem' }}>
+            <div style={panelStyle}>
+                <h3>Media Gallery</h3>
+                {attachments.length ? (
+                    <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+                        {attachments.map((item) => {
+                            const fileUrl = buildMediaUrl(item.file_path);
+                            return (
+                                <div
+                                    key={item.attachment_id}
+                                    onClick={() => window.open(fileUrl, '_blank', 'noreferrer')}
+                                    style={{
+                                        display: 'block',
+                                        textDecoration: 'none',
+                                        color: 'inherit',
+                                        borderRadius: '16px',
+                                        overflow: 'hidden',
+                                        border: '1px solid #dfe7f0',
+                                        background: '#fff',
+                                        boxShadow: '0 10px 20px rgba(15, 23, 42, 0.06)',
+                                        cursor: 'pointer',
+                                    }}>
+                                        <div style={{ width: '100%', minHeight: '180px', background: '#f7faff', display: 'grid', placeItems: 'center' }}>
+                                            {isImageUrl(fileUrl) ? (
+                                                <img
+                                                    src={fileUrl}
+                                                    alt={item.file_name}
+                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                />
+                                            ) : (
+                                                <div style={{ textAlign: 'center', padding: '2rem', color: '#334155' }}>
+                                                    <div style={{ fontSize: '1.5rem', fontWeight: '700' }}>FILE</div>
+                                                    <div style={{ marginTop: '0.5rem', fontSize: '0.95rem' }}>Open to preview</div>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div style={{ padding: '1rem' }}>
+                                            <div style={{ fontWeight: '700', marginBottom: '0.4rem' }}>{item.file_name}</div>
+                                            <div style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '0.35rem' }}>
+                                                Requested by {getAttachmentRequesterName(item)}
+                                            </div>
+                                            <div style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '0.75rem' }}>Request #{item.request}</div>
+                                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDownloadAttachment(item);
+                                                    }}
+                                                    style={{
+                                                        display: 'inline-flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        gap: '0.35rem',
+                                                        padding: '0.55rem 0.9rem',
+                                                        borderRadius: '999px',
+                                                        background: '#0b5cff',
+                                                        color: '#fff',
+                                                        fontSize: '0.85rem',
+                                                        fontWeight: 600,
+                                                        border: 'none',
+                                                        cursor: 'pointer',
+                                                        transition: 'background 0.15s',
+                                                    }}
+                                                >
+                                                    <Download size={14} />
+                                                    Download
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <p>No media attachments have been added yet.</p>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    const renderLogsSection = () => <AdminAuditLogs />;
+
+    if (!token) {
+        return (
+            <div style={{ padding: '3rem', maxWidth: '720px', margin: '0 auto' }}>
+                <h1>Admin Dashboard</h1>
+                <p>You are not currently logged in.</p>
+                <button
+                    onClick={() => navigate('/admin/login')}
+                    style={buttonStyle}
+                >
+                    Go to admin login
+                </button>
+            </div>
+        );
+    }
+
+    const renderOverviewSection = () => {
+        const kpiCards = [
+            { label: 'Total Requests', value: statistics.total, color: '#3b82f6', icon: '📊' },
+            { label: 'Pending', value: statistics.pending, color: '#f59e0b', icon: '⏳' },
+            { label: 'Approved', value: statistics.approved, color: '#10b981', icon: '✓' },
+            { label: 'Rejected', value: statistics.rejected, color: '#ef4444', icon: '✕' },
+        ];
+
+        const pieSegments = getStatusPieSegments();
+        const statusTotal = statistics.pending + statistics.approved + statistics.rejected;
+
+        return (
+            <div style={{ display: 'grid', gap: '2rem' }}>
+                {/* KPI Cards Row - Enhanced */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem' }}>
+                    {kpiCards.map((card, idx) => (
+                        <div
+                            key={idx}
+                            style={{
+                                background: '#fff',
+                                borderRadius: '16px',
+                                padding: '1.75rem',
+                                border: '1px solid #e5e7eb',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                justifyContent: 'space-between',
+                                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.06)',
+                                transition: 'all 0.3s ease',
+                                cursor: 'pointer',
+                                position: 'relative',
+                                overflow: 'hidden',
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.boxShadow = '0 12px 24px rgba(0, 0, 0, 0.12)';
+                                e.currentTarget.style.transform = 'translateY(-4px)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.06)';
+                                e.currentTarget.style.transform = 'translateY(0)';
+                            }}
+                        >
+                            {/* Top accent line */}
+                            <div style={{
+                                position: 'absolute',
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: '4px',
+                                background: card.color,
+                            }} />
+                            
+                            {/* Icon + Value */}
+                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                                <div style={{ fontSize: '2rem', fontWeight: '700', color: card.color }}>
+                                    {card.value}
+                                </div>
+                                <div style={{ fontSize: '1.5rem', opacity: 0.6 }}>{card.icon}</div>
+                            </div>
+                            
+                            {/* Label */}
+                            <div style={{ marginTop: '1rem' }}>
+                                <div style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: '500' }}>
+                                    {card.label}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Main Charts Section */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '2rem', alignItems: 'stretch' }}>
+                    {/* Line Chart */}
+                    <div style={panelStyle}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700', color: '#1f2937' }}>
+                                Requests Overview
+                            </h3>
+                            <span style={{ fontSize: '0.85rem', background: '#e0f2fe', color: '#0369a1', padding: '0.25rem 0.75rem', borderRadius: '12px', fontWeight: '600' }}>
+                                Monthly Trend
+                            </span>
+                        </div>
+                        {monthlyOverview.length ? (
+                            <div style={{ overflowX: 'auto' }}>
+                                <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto', minHeight: '280px' }}>
+                                    <defs>
+                                        <linearGradient id="approved-gradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                                            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                                        </linearGradient>
+                                        <linearGradient id="pending-gradient" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.25" />
+                                            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+                                        </linearGradient>
+                                        <filter id="shadow-chart">...</filter>
+                                    </defs>
+                                    {/* Background grid */}
+                                    <rect x="60" y="44" width="520" height="192" rx="8" fill="#f9fafb" />
+                                    <path d="M60 44 L60 236" stroke="#e5e7eb" strokeWidth="1" />
+                                    <path d="M60 236 L580 236" stroke="#e5e7eb" strokeWidth="1" />
+                                    
+                                    {/* Grid lines */}
+                                    {[0, 0.25, 0.5, 0.75].map((ratio) => (
+                                        <line key={`grid-${ratio}`} x1="60" y1={44 + (192 * ratio)} x2="580" y2={44 + (192 * ratio)} stroke="#e5e7eb" strokeWidth="0.5" strokeDasharray="3,3" />
+                                    ))}
+
+// (file truncated in backup)

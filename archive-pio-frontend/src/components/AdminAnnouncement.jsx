@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FileText, Calendar, AlertTriangle, AlertCircle } from 'lucide-react';
 import api from '../services/api';
 
 const STORAGE_KEY = "archive-pio:announcements";
@@ -7,7 +8,7 @@ const templates = [
     {
         id: "general",
         label: "General Notice",
-        icon: "📄",
+        icon: <FileText size={18} />,
         description: "Standard public information post",
         fill: {
             title: "General Public Notice",
@@ -20,7 +21,7 @@ const templates = [
     {
         id: "event",
         label: "Barangay Event",
-        icon: "📅",
+        icon: <Calendar size={18} />,
         description: "Upcoming meeting or gathering",
         fill: {
             title: "Barangay Assembly — Save the Date",
@@ -33,7 +34,7 @@ const templates = [
     {
         id: "advisory",
         label: "Service Advisory",
-        icon: "⚠️",
+        icon: <AlertTriangle size={18} />,
         description: "Scheduled maintenance or interruption",
         fill: {
             title: "Water Interruption Advisory",
@@ -46,7 +47,7 @@ const templates = [
     {
         id: "emergency",
         label: "Urgent Advisory",
-        icon: "⚡",
+        icon: <AlertCircle size={18} />,
         description: "Critical and time-sensitive notice",
         fill: {
             title: "URGENT: Emergency Advisory",
@@ -89,9 +90,9 @@ const s = {
     stat: (bg) => ({ background: bg, borderRadius: 12, padding: 20 }),
     statVal: { fontSize: 30, fontWeight: 700, margin: 0 },
     statLabel: { fontSize: 14, color: "#64748b", marginTop: 4 },
-    searchWrap: { position: "relative", marginBottom: 24, maxWidth: 420 },
+    searchWrap: { position: "relative", marginBottom: 24, maxWidth: 420, marginTop: 20 },
     searchIcon: { position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" },
-    input: { width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 14, boxSizing: "border-box", background: "#fff" },
+    input: { width: "100%", padding: "10px 14px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 14, boxSizing: "border-box", background: "#fff" },
     inputWithIcon: { paddingLeft: 36 },
     textarea: { width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 14, boxSizing: "border-box", fontFamily: "inherit", resize: "vertical", background: "#fff" },
     card: (pinned) => ({ background: "#fff", border: pinned ? "1px solid #dc2626" : "1px solid #e2e8f0", borderRadius: 12, padding: 20, marginBottom: 16, boxShadow: pinned ? "0 1px 3px rgba(0,0,0,0.05)" : "none" }),
@@ -102,7 +103,8 @@ const s = {
     dateText: { fontSize: 12, color: "#64748b" },
     cardTitle: { fontSize: 18, fontWeight: 600, margin: 0 },
     cardBody: { fontSize: 14, color: "#475569", whiteSpace: "pre-wrap", marginTop: 8 },
-    iconBtn: { background: "transparent", border: "none", padding: 8, borderRadius: 6, cursor: "pointer", fontSize: 16 },
+    iconBtn: { background: "transparent", border: "1px solid #cbd5e1", padding: "8px 12px", borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 500, color: "#475569", transition: "all 0.2s" },
+    iconBtnActive: { background: "#fef2f2", border: "1px solid #dc2626", color: "#dc2626" },
     empty: { background: "#fff", border: "2px dashed #cbd5e1", borderRadius: 12, padding: 64, textAlign: "center" },
     overlay: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 },
     modal: { background: "#fff", borderRadius: 12, padding: 24, maxWidth: 640, width: "100%", maxHeight: "90vh", overflowY: "auto" },
@@ -140,7 +142,7 @@ export default function AdminAnnouncement() {
     const [selectedItem, setSelectedItem] = useState(null);
     const [fullImageOpen, setFullImageOpen] = useState(false);
     const [fullImageUrl, setFullImageUrl] = useState(null);
-    const [draft, setDraft] = useState({ title: "", body: "", category: "General", pinned: false, department: "Office of the Mayor" });
+    const [draft, setDraft] = useState({ title: "", body: "", category: "General", pinned: false, department: "Office of the Mayor", pinDurationDays: 7, pinUntil: null });
 
     useEffect(() => {
         // Try backend first, fall back to localStorage
@@ -156,6 +158,7 @@ export default function AdminAnnouncement() {
                     body: a.body,
                     category: a.category,
                     pinned: !!a.pinned,
+                    pinUntil: a.pin_until ? new Date(a.pin_until).toISOString() : null,
                     createdAt: a.created_at,
                     department: a.department || "Office of the Mayor",
                     attachments: (a.attachments || []).map((att) => ({ name: att.name || '', url: att.url || att.file || att }))
@@ -217,7 +220,7 @@ export default function AdminAnnouncement() {
         .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
 
     function resetDraft() {
-        setDraft({ title: "", body: "", category: "General", pinned: false, department: "Office of the Mayor", attachments: [] });
+        setDraft({ title: "", body: "", category: "General", pinned: false, department: "Office of the Mayor", pinDurationDays: 7, pinUntil: null, attachments: [] });
     }
 
     function handleCreate() {
@@ -233,6 +236,12 @@ export default function AdminAnnouncement() {
                 formData.append('category', draft.category);
                 formData.append('department', (draft.department || "Office of the Mayor").trim());
                 formData.append('pinned', draft.pinned ? 'true' : 'false');
+                if (draft.pinned && draft.pinDurationDays > 0) {
+                    const expiration = new Date(Date.now() + draft.pinDurationDays * 24 * 60 * 60 * 1000);
+                    formData.append('pin_until', expiration.toISOString());
+                } else {
+                    formData.append('pin_until', '');
+                }
                 (draft.files || []).forEach((f) => formData.append('attachments', f));
 
                 const res = await api.post('/announcements/', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -243,6 +252,7 @@ export default function AdminAnnouncement() {
                     body: a.body,
                     category: a.category,
                     pinned: !!a.pinned,
+                    pinUntil: a.pin_until ? new Date(a.pin_until).toISOString() : null,
                     createdAt: a.created_at,
                     department: a.department || "Office of the Mayor",
                     attachments: (a.attachments || []).map((att) => ({ name: att.name || '', url: att.url || att.file || att }))
@@ -261,6 +271,7 @@ export default function AdminAnnouncement() {
                     body: draft.body.trim(),
                     category: draft.category,
                     pinned: draft.pinned,
+                    pinUntil: draft.pinned && draft.pinDurationDays > 0 ? new Date(Date.now() + draft.pinDurationDays * 24 * 60 * 60 * 1000).toISOString() : null,
                     department: (draft.department || "Office of the Mayor").trim(),
                     createdAt: new Date().toISOString(),
                     attachments: draft.attachments || [],
@@ -352,7 +363,7 @@ export default function AdminAnnouncement() {
                         <p style={s.subtitle}>Publish updates and advisories to the public.</p>
                     </div>
                     <button style={s.btnPrimary} onClick={() => setOpen(true)}>
-                        ➕ New Announcement
+                        + New Announcement
                     </button>
                 </header>
 
@@ -372,9 +383,8 @@ export default function AdminAnnouncement() {
                 </div>
 
                 <div style={s.searchWrap}>
-                    <span style={s.searchIcon}>🔍</span>
                     <input
-                        style={{ ...s.input, ...s.inputWithIcon }}
+                        style={s.input}
                         placeholder="Search announcements..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
@@ -411,10 +421,13 @@ export default function AdminAnnouncement() {
                                                 <span style={{ ...s.badge(categoryColors[a.category]), fontSize: 11 }}>{a.category}</span>
                                                 {a.pinned && (
                                                     <span style={{ ...s.badgeOutline, fontSize: 11 }}>
-                                                        📌 Pinned
+                                                        Pinned
                                                     </span>
                                                 )}
                                                 <span style={{ fontSize: 13, color: '#64748b', fontWeight: 500 }}>{dateStr}</span>
+                                                {a.pinUntil && (
+                                                    <span style={{ fontSize: 13, color: '#dc2626', fontWeight: 600 }}>• Expires {new Date(a.pinUntil).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                                                )}
                                                 <span style={{ fontSize: 13, color: '#64748b' }}>•</span>
                                                 <span style={{ fontSize: 13, color: '#0f172a', fontWeight: 500 }}>{a.department}</span>
                                             </div>
@@ -427,11 +440,11 @@ export default function AdminAnnouncement() {
                                         </div>
                                     </div>
                                     <div style={{ display: 'flex', gap: 4, alignSelf: 'flex-start', paddingTop: 4 }}>
-                                        <button style={s.iconBtn} onClick={() => togglePin(a.id)} title="Pin">
-                                            📌
+                                        <button style={{ ...s.iconBtn, ...(a.pinned ? s.iconBtnActive : {}) }} onClick={() => togglePin(a.id)} title={a.pinned ? "Unpin" : "Pin"}>
+                                            {a.pinned ? "Unpin" : "Pin"}
                                         </button>
                                         <button style={s.iconBtn} onClick={() => remove(a.id)} title="Delete">
-                                            🗑️
+                                            ×
                                         </button>
                                     </div>
                                 </div>
@@ -446,7 +459,7 @@ export default function AdminAnnouncement() {
                     <div style={s.modal} onClick={(e) => e.stopPropagation()}>
                         <div style={s.modalHeader}>
                             <h2 style={s.modalTitle}>
-                                ✨ Create announcement
+                                Create Announcement
                             </h2>
                             <button style={s.iconBtn} onClick={() => setOpen(false)}>
                                 ❌
@@ -552,6 +565,20 @@ export default function AdminAnnouncement() {
                                 📌 {draft.pinned ? "Pinned" : "Not pinned"}
                             </button>
                         </div>
+                        {draft.pinned && (
+                            <div style={{ ...s.field, maxWidth: 320 }}>
+                                <label style={s.label}>Pin duration (days)</label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={30}
+                                    style={s.input}
+                                    value={draft.pinDurationDays}
+                                    onChange={(e) => setDraft({ ...draft, pinDurationDays: Number(e.target.value) || 1 })}
+                                />
+                                <div style={s.helperText}>Pinned announcements will automatically unpin after this many days.</div>
+                            </div>
+                        )}
 
                         <div style={s.modalFooter}>
                             <button style={s.btnGhost} onClick={() => { setOpen(false); resetDraft(); }}>
@@ -577,10 +604,15 @@ export default function AdminAnnouncement() {
                             <div style={s.badgeRow}>
                                 <span style={s.badge(categoryColors[selectedItem.category])}>{selectedItem.category}</span>
                                 {selectedItem.pinned && <span style={s.badgeOutline}>📌 Pinned</span>}
-                                <span style={s.dateText}>{new Date(selectedItem.createdAt).toLocaleString()}</span>
+                                <span style={s.dateText}>{new Date(selectedItem.createdAt).toLocaleDateString()}</span>
                                 <span style={{ fontSize: 12, color: '#64748b' }}>•</span>
                                 <span style={{ fontSize: 13, color: '#0f172a', fontWeight: 500 }}>{selectedItem.department}</span>
                             </div>
+                            {selectedItem.pinUntil && (
+                                <div style={{ marginTop: 8, color: '#0f172a', fontSize: 13, fontWeight: 600 }}>
+                                    Expires {new Date(selectedItem.pinUntil).toLocaleDateString()}
+                                </div>
+                            )}
                             <h3 style={{ margin: '12px 0 8px', fontSize: 22 }}>{selectedItem.title}</h3>
                             <p style={{ color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{selectedItem.body}</p>
                         </div>

@@ -1,7 +1,9 @@
+import logging
+
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
@@ -12,10 +14,13 @@ from .serializers import (RequesterSerializer, StatusSerializer,
                           ApprovalSerializer, AttachmentSerializer,
                           PublicationSerializer, ProcessingLogSerializer)
 from logs.utils import log_action
+from notifications.models import Notification
 from notifications.utils import send_notification
 from django.contrib.auth import get_user_model
 from users.permissions import IsStaffOrAdmin, IsOwnerOrStaff
 import openpyxl
+
+logger = logging.getLogger(__name__)
 from openpyxl.styles import Font, Alignment
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter
@@ -71,6 +76,17 @@ class RequesterViewSet(viewsets.ModelViewSet):
             log_action(self.request.user, 'DELETE REQUESTER',
                        f'Deleted requester: {instance.agency_name}')
         instance.delete()
+
+    @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
+    def barangays(self, request):
+        """
+        Returns the barangay code/display list for frontend registration and forms.
+        """
+        barangay_choices = Requester._meta.get_field('barangay').choices
+        return Response([
+            {'value': code, 'label': label}
+            for code, label in barangay_choices
+        ])
 
 
 class StatusViewSet(viewsets.ModelViewSet):
@@ -140,6 +156,23 @@ class RequestViewSet(viewsets.ModelViewSet):
                 status_obj = Status.objects.create(status_name='pending')
 
         instance = serializer.save(status=status_obj)
+
+        # Notify admin users when a new request is submitted.
+        admin_users = User.objects.filter(
+            Q(is_staff=True)
+            | Q(is_superuser=True)
+            | Q(role__role_name__in=['staff', 'admin', 'administrator', 'superadmin'])
+        ).distinct()
+        for admin_user in admin_users:
+            try:
+                Notification.objects.create(
+                    user=admin_user,
+                    message=f'New request #{instance.request_id} has been submitted and is awaiting review.',
+                    notification_type='request_submitted'
+                )
+            except Exception as e:
+                logger.exception('Failed to create notification for admin %s: %s', admin_user.pk, e)
+
         if self.request.user.is_authenticated:
             log_action(self.request.user, 'CREATE REQUEST',
                        f'Submitted request #{instance.request_id}: {instance.get_request_type_display()}')
@@ -201,15 +234,191 @@ class RequestViewSet(viewsets.ModelViewSet):
         month_map = {}
         for entry in stats:
             month_key = entry['month'].strftime('%Y-%m') if entry['month'] else 'Unknown'
-            status_name = (entry['status__status_name'] or 'Pending').capitalize()
+            status_name = (entry['status__status_name'] or 'Pending').lower()
             if month_key not in month_map:
-                month_map[month_key] = {'month': month_key, 'approved': 0, 'pending': 0, 'rejected': 0}
-            if status_name.lower() in month_map[month_key]:
-                month_map[month_key][status_name.lower()] = entry['total']
+                month_map[month_key] = {'month': month_key, 'approved': 0, 'pending': 0, 'rejected': 0, 'count': 0}
+            if status_name in month_map[month_key]:
+                month_map[month_key][status_name] = entry['total']
+            month_map[month_key]['count'] += entry['total']
 
         sorted_months = sorted(month_map.keys())
         result = [month_map[key] for key in sorted_months]
         return Response(result)
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def analytics_by_type(self, request):
+        """
+        Returns request breakdown by type and status.
+        """
+        stats = Request.objects.values('request_type', 'status__status_name').annotate(
+            count=Count('request_id')
+        ).order_by('-count')
+
+        type_map = {}
+        for entry in stats:
+            req_type = entry['request_type'] or 'Unknown'
+            status = (entry['status__status_name'] or 'Pending').lower()
+            
+            if req_type not in type_map:
+                type_map[req_type] = {'type': req_type, 'total': 0, 'approved': 0, 'pending': 0, 'rejected': 0}
+            
+            if status in type_map[req_type]:
+                type_map[req_type][status] = entry['count']
+            type_map[req_type]['total'] += entry['count']
+
+        return Response(list(type_map.values()))
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def performance_metrics(self, request):
+        """
+        Returns performance metrics: avg resolution time, completion rate, SLA metrics.
+        """
+        from datetime import timedelta
+        
+        total_requests = Request.objects.count()
+        approved_requests = Request.objects.filter(status__status_name__icontains='approve').count()
+        rejected_requests = Request.objects.filter(status__status_name__icontains='reject').count()
+        pending_requests = Request.objects.filter(status__status_name__icontains='pending').count()
+
+        completion_rate = (approved_requests / total_requests * 100) if total_requests > 0 else 0
+        rejection_rate = (rejected_requests / total_requests * 100) if total_requests > 0 else 0
+
+        # Calculate average resolution time
+        resolved_requests = Request.objects.filter(
+            status__status_name__in=['Approved', 'Rejected']
+        ).values_list('submitted_at', 'updated_at')
+        
+        total_duration = timedelta()
+        for submitted, updated in resolved_requests:
+            if submitted and updated:
+                total_duration += (updated - submitted)
+        
+        avg_resolution_days = (total_duration.total_seconds() / 86400 / max(len(resolved_requests), 1)) if resolved_requests else 0
+
+        return Response({
+            'total_requests': total_requests,
+            'approved': approved_requests,
+            'rejected': rejected_requests,
+            'pending': pending_requests,
+            'completion_rate': round(completion_rate, 2),
+            'rejection_rate': round(rejection_rate, 2),
+            'avg_resolution_days': round(avg_resolution_days, 1),
+            'sla_on_track': pending_requests < total_requests * 0.2  # SLA: < 20% pending
+        })
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def comparison_analytics(self, request):
+        """
+        Returns month-over-month and year-over-year comparisons.
+        Query params: ?comparison_type=mom  (mom or yoy)
+        """
+        from datetime import datetime, timedelta
+        
+        comparison_type = request.query_params.get('comparison_type', 'mom')
+        current_month = timezone.now()
+        
+        if comparison_type == 'yoy':
+            compare_month = current_month - timedelta(days=365)
+            label = 'year-over-year'
+        else:
+            compare_month = current_month - timedelta(days=30)
+            label = 'month-over-month'
+
+        current_stats = Request.objects.filter(
+            submitted_at__year=current_month.year,
+            submitted_at__month=current_month.month
+        ).values('status__status_name').annotate(count=Count('request_id'))
+
+        compare_stats = Request.objects.filter(
+            submitted_at__year=compare_month.year,
+            submitted_at__month=compare_month.month
+        ).values('status__status_name').annotate(count=Count('request_id'))
+
+        current_map = {s['status__status_name']: s['count'] for s in current_stats}
+        compare_map = {s['status__status_name']: s['count'] for s in compare_stats}
+
+        return Response({
+            'comparison_type': label,
+            'current_period': current_map,
+            'comparison_period': compare_map,
+            'growth_rate': round(((sum(current_map.values()) - sum(compare_map.values())) / max(sum(compare_map.values()), 1) * 100), 2)
+        })
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def filtered_analytics(self, request):
+        """
+        Returns filtered analytics based on query parameters.
+        Query params: ?start_date=2026-01-01&end_date=2026-12-31&status=approved&type=rescue
+        """
+        queryset = Request.objects.all()
+        
+        start_date = request.query_params.get('start_date')
+        end_date = request.query_params.get('end_date')
+        status_filter = request.query_params.get('status')
+        type_filter = request.query_params.get('type')
+
+        if start_date:
+            queryset = queryset.filter(submitted_at__gte=start_date)
+        if end_date:
+            queryset = queryset.filter(submitted_at__lte=end_date)
+        if status_filter:
+            queryset = queryset.filter(status__status_name__icontains=status_filter)
+        if type_filter:
+            queryset = queryset.filter(request_type__icontains=type_filter)
+
+        by_status = queryset.values('status__status_name').annotate(count=Count('request_id')).order_by('-count')
+        by_type = queryset.values('request_type').annotate(count=Count('request_id')).order_by('-count')
+        by_barangay = queryset.values('requester__barangay').annotate(count=Count('request_id')).order_by('-count')
+
+        return Response({
+            'total_count': queryset.count(),
+            'by_status': list(by_status),
+            'by_type': list(by_type),
+            'by_barangay': list(by_barangay),
+            'filters_applied': {
+                'start_date': start_date,
+                'end_date': end_date,
+                'status': status_filter,
+                'type': type_filter
+            }
+        })
+
+    @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
+    def trend_analysis(self, request):
+        """
+        Returns trend analysis: growth rates, forecasting data, and insights.
+        """
+        from datetime import datetime, timedelta
+        
+        # Get last 3 months data
+        months_data = []
+        for i in range(3, 0, -1):
+            month = timezone.now() - timedelta(days=30*i)
+            count = Request.objects.filter(
+                submitted_at__year=month.year,
+                submitted_at__month=month.month
+            ).count()
+            months_data.append({
+                'month': month.strftime('%Y-%m'),
+                'count': count
+            })
+
+        # Calculate growth trend
+        growth_rate = 0
+        if len(months_data) >= 2 and months_data[-2]['count'] > 0:
+            growth_rate = ((months_data[-1]['count'] - months_data[-2]['count']) / months_data[-2]['count'] * 100)
+
+        # Simple forecast for next month
+        avg_monthly = sum(m['count'] for m in months_data) / len(months_data) if months_data else 0
+        forecasted_next = avg_monthly * (1 + growth_rate / 100) if growth_rate else avg_monthly
+
+        return Response({
+            'historical_data': months_data,
+            'average_monthly': round(avg_monthly, 1),
+            'growth_rate_percent': round(growth_rate, 2),
+            'forecasted_next_month': round(forecasted_next, 0),
+            'trend': 'increasing' if growth_rate > 0 else ('decreasing' if growth_rate < 0 else 'stable')
+        })
 
     @action(detail=False, methods=['get'], permission_classes=[IsStaffOrAdmin])
     def export_excel(self, request):

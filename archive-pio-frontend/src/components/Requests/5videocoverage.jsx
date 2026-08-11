@@ -1,17 +1,254 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './5videocoverage.css';
-import logo from '../../assets/gmc-logo.png';
-import { submitRequest } from '../../services/api';
+import { ArrowLeft, ChevronDown, User, Mail, MapPin, Tag, FileText, Calendar, Clock, Video, Image as ImageIcon, Music } from 'lucide-react';
+import './1socialmedia.css';
+import { submitRequest, isValidEmail } from '../../services/api';
 import { BARANGAY_OPTIONS } from '../../services/barangays';
+
+const STEP_LABELS = ['Request Information', 'Request Details', 'Attachments'];
+
+function StepIndicator({ current }) {
+  return (
+    <div className="step-indicator">
+      {STEP_LABELS.map((label, idx) => {
+        const isActive = idx + 1 === current;
+        const isDone = idx + 1 < current;
+        const stateClass = isDone ? 'done' : isActive ? 'active' : 'pending';
+
+        return (
+          <div key={label} className="step-item">
+            <div className="step-meta">
+              <div className={`step-circle ${stateClass}`}>
+                {isDone ? (
+                  <svg viewBox="0 0 16 16" fill="none" width="16" height="16">
+                    <path
+                      d="M3 8l3.5 3.5L13 5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  idx + 1
+                )}
+              </div>
+              <span className={`step-label ${stateClass}`}>{label}</span>
+            </div>
+            {idx < STEP_LABELS.length - 1 && (
+              <div className="step-connector">
+                <div className="step-connector-fill" style={{ width: isDone ? '100%' : '0%' }} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FieldLabel({ icon: Icon, children }) {
+  return (
+    <label className="field-label">
+      {Icon && <Icon size={14} />}
+      {children}
+    </label>
+  );
+}
+
+function TextInput({ value, onChange, placeholder, type = 'text', name, disabled }) {
+  return (
+    <input
+      type={type}
+      name={name}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      disabled={disabled}
+      className="form-input"
+    />
+  );
+}
+
+function SelectField({ value, onChange, options, placeholder, name }) {
+  return (
+    <div className="select-wrapper">
+      <select name={name} value={value} onChange={onChange} className="form-select">
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {options.map((item) => (
+          <option key={item} value={item}>
+            {item}
+          </option>
+        ))}
+      </select>
+      <span className="select-chevron">
+        <ChevronDown size={16} />
+      </span>
+    </div>
+  );
+}
+
+function UploadField({ label, icon: Icon, file, accept, inputRef, onChange }) {
+  return (
+    <div className="field">
+      <FieldLabel icon={Icon}>{label}</FieldLabel>
+      <input type="file" accept={accept} hidden ref={inputRef} onChange={onChange} />
+      <div className="upload-zone" onClick={() => inputRef.current && inputRef.current.click()}>
+        <div className="upload-zone-icon">
+          <Icon size={18} />
+        </div>
+        <div>
+          <p className="upload-zone-title">Click or drag to upload a file</p>
+          <p className="upload-zone-subtitle">Supported formats: {accept.replace(/\*/g, '').split(',').join(', ')}</p>
+        </div>
+      </div>
+      {file && <div className="upload-preview">Selected file: {file.name}</div>}
+    </div>
+  );
+}
+
+function Step1({ data, onChange }) {
+  return (
+    <div className="fields-stack">
+      <div className="field">
+        <FieldLabel icon={User}>Name</FieldLabel>
+        <TextInput name="name" value={data.name} onChange={onChange} placeholder="Enter your full name" />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Mail}>Email Address</FieldLabel>
+        <TextInput name="email" type="email" value={data.email} onChange={onChange} placeholder="you@example.com" />
+      </div>
+      <div className="field">
+        <FieldLabel icon={MapPin}>Barangay</FieldLabel>
+        <div className="select-wrapper">
+          <select name="barangay" value={data.barangay} onChange={onChange} className="form-select">
+            <option value="" disabled>
+              Select your barangay
+            </option>
+            {BARANGAY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <span className="select-chevron">
+            <ChevronDown size={16} />
+          </span>
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={Tag}>Service Category</FieldLabel>
+        <TextInput name="serviceCategory" value={data.serviceCategory} onChange={onChange} disabled />
+      </div>
+    </div>
+  );
+}
+
+function Step2({ data, onChange, onCheckbox }) {
+  return (
+    <div className="fields-stack">
+      <div className="field">
+        <FieldLabel icon={Tag}>Media Type</FieldLabel>
+        <SelectField
+          name="mediaType"
+          value={data.mediaType}
+          onChange={onChange}
+          options={['Pure Video Recording', 'Video Highlights / Reel', 'Live Stream Broadcast']}
+          placeholder="Choose media type"
+        />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Calendar}>Date of Event</FieldLabel>
+        <TextInput name="dateOfEvent" type="date" value={data.dateOfEvent} onChange={onChange} />
+      </div>
+      <div className="time-grid">
+        <div className="field">
+          <FieldLabel icon={Clock}>Time Start</FieldLabel>
+          <TextInput name="timeStart" type="time" value={data.timeStart} onChange={onChange} />
+        </div>
+        <div className="field">
+          <FieldLabel icon={Clock}>Time End</FieldLabel>
+          <TextInput name="timeEnd" type="time" value={data.timeEnd} onChange={onChange} />
+        </div>
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Event</FieldLabel>
+        <TextInput name="event" value={data.event} onChange={onChange} placeholder="Enter event name" />
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Event Type</FieldLabel>
+        <TextInput name="eventType" value={data.eventType} onChange={onChange} placeholder="Workshop, Seminar, Ceremony..." />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Tag}>Venue</FieldLabel>
+        <TextInput name="venue" value={data.venue} onChange={onChange} placeholder="Event location" />
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Venue Setup</FieldLabel>
+        <TextInput name="venueSetup" value={data.venueSetup} onChange={onChange} placeholder="Setup details" />
+      </div>
+      <div className="field">
+        <FieldLabel icon={FileText}>Details</FieldLabel>
+        <textarea
+          name="details"
+          value={data.details}
+          onChange={onChange}
+          placeholder="Describe the coverage request details..."
+          rows={4}
+          className="form-textarea"
+        />
+      </div>
+      <div className="field">
+        <FieldLabel icon={Tag}>Include Image Layout</FieldLabel>
+        <div className="checkboxes-row">
+          <button type="button" className={`toggle-chip ${data.includeImageLayout === 'YES' ? 'active' : ''}`} onClick={() => onCheckbox('YES')}>
+            YES
+          </button>
+          <button type="button" className={`toggle-chip ${data.includeImageLayout === 'NO' ? 'active' : ''}`} onClick={() => onCheckbox('NO')}>
+            NO
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Step3({ files, onFileChange, refs }) {
+  return (
+    <div className="fields-stack">
+      <UploadField
+        label="Upload Video"
+        icon={Video}
+        accept="video/*"
+        file={files.video}
+        inputRef={refs.video}
+        onChange={(e) => onFileChange(e, 'video')}
+      />
+      <UploadField
+        label="Upload Image"
+        icon={ImageIcon}
+        accept="image/*"
+        file={files.image}
+        inputRef={refs.image}
+        onChange={(e) => onFileChange(e, 'image')}
+      />
+      <UploadField
+        label="Upload Audio"
+        icon={Music}
+        accept="audio/*"
+        file={files.audio}
+        inputRef={refs.audio}
+        onChange={(e) => onFileChange(e, 'audio')}
+      />
+    </div>
+  );
+}
 
 export default function VideoCoverageRequest() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-
-  // States ayon sa iyong eksaktong mockup fields para sa Video Coverage
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -26,49 +263,58 @@ export default function VideoCoverageRequest() {
     venue: '',
     venueSetup: '',
     details: '',
-    includeImageLayout: '' // YES or NO
+    includeImageLayout: '',
   });
-
-  // Ginawang tatlo ang state para sa magkakaibang klase ng attachments (image_3ff832.png)
-  const [files, setFiles] = useState({
-    video: null,
-    image: null,
-    audio: null
-  });
-
-  const videoInputRef = useRef(null);
-  const imageInputRef = useRef(null);
-  const audioInputRef = useRef(null);
+  const [files, setFiles] = useState({ video: null, image: null, audio: null });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+  const videoRef = useRef(null);
+  const imageRef = useRef(null);
+  const audioRef = useRef(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCheckboxChange = (value) => {
+  const handleCheckbox = (value) => {
     setFormData((prev) => ({ ...prev, includeImageLayout: value }));
   };
 
-  // Dinagdagan ng 'type' parameter para malaman kung anong dropzone ang nagbago
-  const handleFileChange = (e, type) => {
+  const handleFileChange = (e, field) => {
     if (e.target.files && e.target.files[0]) {
-      setFiles((prev) => ({ ...prev, [type]: e.target.files[0] }));
+      setFiles((prev) => ({ ...prev, [field]: e.target.files[0] }));
     }
+  };
+
+  const canProceed = () => {
+    if (currentStep === 1) return formData.name.trim() && isValidEmail(formData.email) && formData.barangay.trim();
+    if (currentStep === 2)
+      return (
+        formData.mediaType && formData.dateOfEvent && formData.timeStart && formData.timeEnd && formData.event && formData.eventType && formData.venue
+      );
+    return true;
   };
 
   const handleNextStep = (e) => {
     e.preventDefault();
-    setCurrentStep((prev) => prev + 1);
+    if (currentStep < STEP_LABELS.length) {
+      setCurrentStep((prev) => prev + 1);
+    }
   };
 
   const handleBackStep = () => {
-    setCurrentStep((prev) => prev - 1);
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
   const handleSubmitAll = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     setIsSubmitting(true);
     setSubmitError('');
+
     const details = [
       `Media Type: ${formData.mediaType}`,
       `Date of Event: ${formData.dateOfEvent}`,
@@ -80,6 +326,7 @@ export default function VideoCoverageRequest() {
       `Details: ${formData.details}`,
       `Include Image Layout: ${formData.includeImageLayout}`,
     ].join('\n');
+
     try {
       await submitRequest({
         name: formData.name,
@@ -87,10 +334,9 @@ export default function VideoCoverageRequest() {
         barangay: formData.barangay,
         serviceCategory: formData.serviceCategory,
         details,
-        files: [files.video, files.image, files.audio],
+        files: [files.video, files.image, files.audio].filter(Boolean),
       });
-      alert('Video Coverage Request Successfully Submitted!');
-      navigate('/services');
+      setSubmitted(true);
     } catch (err) {
       const msg = err.response?.data ? JSON.stringify(err.response.data) : err.message;
       setSubmitError('Submission failed: ' + msg);
@@ -99,203 +345,101 @@ export default function VideoCoverageRequest() {
     }
   };
 
-  return (
-    <div className="vc-request-page">
-      <div className="vc-container">
-        <div className="vc-main-box">
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      email: '',
+      barangay: '',
+      serviceCategory: 'Request for Video Coverage',
+      mediaType: '',
+      dateOfEvent: '',
+      timeStart: '',
+      timeEnd: '',
+      event: '',
+      eventType: '',
+      venue: '',
+      venueSetup: '',
+      details: '',
+      includeImageLayout: '',
+    });
+    setFiles({ video: null, image: null, audio: null });
+    setCurrentStep(1);
+    setSubmitted(false);
+  };
 
-          {/* HEADER SECTION */}
-          <div className="vc-header">
-            <div className="header-avatar-wrapper">
-              <img src={logo} alt="Gumaca Logo" className="header-avatar-img" />
-            </div>
-            <h1>Gumaca Public information Office</h1>
+  if (submitted) {
+    return (
+      <div className="success-wrap">
+        <div className="success-card">
+          <div className="success-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 13l4 4L19 7"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
-
-          {/* STEP TABS SYSTEM */}
-          <div className="step-tabs-container">
-            <div className={`step-tab ${currentStep === 1 ? 'active' : ''}`} onClick={() => setCurrentStep(1)}>
-              Request Information
-            </div>
-            <div className={`step-tab ${currentStep === 2 ? 'active' : ''}`} onClick={() => formData.name && setCurrentStep(2)}>
-              Request Details
-            </div>
-            <div className={`step-tab ${currentStep === 3 ? 'active' : ''}`} onClick={() => formData.mediaType && setCurrentStep(3)}>
-              Attachments
-            </div>
-          </div>
-
-          {/* STEP 1: REQUEST INFORMATION */}
-          {currentStep === 1 && (
-            <form onSubmit={handleNextStep} className="vc-request-form">
-              <div className="form-group">
-                <label htmlFor="name">Name:</label>
-                <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} required />
-              </div>
-              <div className="form-group">
-                <label htmlFor="email">Email Address:</label>
-                <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required />
-              </div>
-              <div className="form-group">
-                <label htmlFor="barangay">Barangay / Location:</label>
-                <div className="select-wrapper">
-                  <select id="barangay" name="barangay" value={formData.barangay} onChange={handleChange} required>
-                    <option value=""></option>
-                    {BARANGAY_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="form-group">
-                <label htmlFor="serviceCategory">Service Category:</label>
-                <input type="text" id="serviceCategory" name="serviceCategory" value={formData.serviceCategory} readOnly className="readonly-input" />
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="vc-next-btn">NEXT</button>
-              </div>
-            </form>
-          )}
-
-          {/* STEP 2: REQUEST DETAILS */}
-          {currentStep === 2 && (
-            <form onSubmit={handleNextStep} className="vc-request-form">
-              <div className="form-group">
-                <label htmlFor="mediaType">Media Type:</label>
-                <div className="select-wrapper">
-                  <select id="mediaType" name="mediaType" value={formData.mediaType} onChange={handleChange} required>
-                    <option value=""></option>
-                    <option value="Pure Video Recording">Pure Video Recording / Documentation</option>
-                    <option value="Video Highlights">Video Highlights / Event Reel</option>
-                    <option value="Live Stream Broadcast">Live Stream Broadcast</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Native Date Picker para lumabas ang kalendaryo (image_3fda4c.png) */}
-              <div className="form-group">
-                <label htmlFor="dateOfEvent">Date of Event:</label>
-                <input type="date" id="dateOfEvent" name="dateOfEvent" value={formData.dateOfEvent} onChange={handleChange} required />
-              </div>
-
-              {/* Native Time Picker para lumabas ang orasan (image_3fda4c.png) */}
-              <div className="form-group">
-                <label htmlFor="timeStart">Time Start:</label>
-                <input type="time" id="timeStart" name="timeStart" value={formData.timeStart} onChange={handleChange} required />
-              </div>
-
-              {/* Native Time Picker para lumabas ang orasan (image_3fda4c.png) */}
-              <div className="form-group">
-                <label htmlFor="timeEnd">Time End:</label>
-                <input type="time" id="timeEnd" name="timeEnd" value={formData.timeEnd} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="event">Event:</label>
-                <input type="text" id="event" name="event" value={formData.event} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="eventType">Event Type:</label>
-                <input type="text" id="eventType" name="eventType" value={formData.eventType} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="venue">Venue:</label>
-                <input type="text" id="venue" name="venue" value={formData.venue} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="venueSetup">Venue Setup:</label>
-                <input type="text" id="venueSetup" name="venueSetup" value={formData.venueSetup} onChange={handleChange} required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="details">Details:</label>
-                <textarea id="details" name="details" value={formData.details} onChange={handleChange} required></textarea>
-              </div>
-
-              <div className="form-group checkboxes-group">
-                <label>Include Image Layout:</label>
-                <div className="checkboxes-row">
-                  <div className="checkbox-item">
-                    <input type="checkbox" id="layoutYes" checked={formData.includeImageLayout === 'YES'} onChange={() => handleCheckboxChange('YES')} />
-                    <label htmlFor="layoutYes">YES</label>
-                  </div>
-                  <div className="checkbox-item">
-                    <input type="checkbox" id="layoutNo" checked={formData.includeImageLayout === 'NO'} onChange={() => handleCheckboxChange('NO')} />
-                    <label htmlFor="layoutNo">NO</label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="form-actions multi-buttons">
-                <button type="button" className="vc-back-btn" onClick={handleBackStep}>Back</button>
-                <button type="submit" className="vc-next-btn">Next</button>
-              </div>
-            </form>
-          )}
-
-          {/* STEP 3: ATTACHMENTS (Binago base sa image_3ff832.png) */}
-          {currentStep === 3 && (
-            <form onSubmit={handleSubmitAll} className="vc-request-form">
-
-              {/* Dropzone 1: Insert Video */}
-              <div className="form-group">
-                <label>Insert Video(if any):</label>
-                <input type="file" accept="video/*" ref={videoInputRef} onChange={(e) => handleFileChange(e, 'video')} style={{ display: 'none' }} />
-                <div className="upload-dropzone" onClick={() => videoInputRef.current.click()}>
-                  <div className="upload-icon-box video-clip-icon"></div>
-                  <span className="upload-main-text">click to upload video</span>
-                  <span className="upload-sub-text">(MP4, WebM, MOV)</span>
-                  {files.video && <div className="file-selected-badge">✓ {files.video.name}</div>}
-                </div>
-              </div>
-
-              {/* Dropzone 2: Insert Image */}
-              <div className="form-group">
-                <label>Insert image(if any):</label>
-                <input type="file" accept="image/*" ref={imageInputRef} onChange={(e) => handleFileChange(e, 'image')} style={{ display: 'none' }} />
-                <div className="upload-dropzone" onClick={() => imageInputRef.current.click()}>
-                  <div className="upload-icon-box image-photo-icon"></div>
-                  <span className="upload-main-text">click to upload image</span>
-                  <span className="upload-sub-text">(MP4, WebM, MOV)</span>
-                  {files.image && <div className="file-selected-badge">✓ {files.image.name}</div>}
-                </div>
-              </div>
-
-              {/* Dropzone 3: Insert Audio */}
-              <div className="form-group">
-                <label>Insert audio(if any):</label>
-                <input type="file" accept="audio/*" ref={audioInputRef} onChange={(e) => handleFileChange(e, 'audio')} style={{ display: 'none' }} />
-                <div className="upload-dropzone" onClick={() => audioInputRef.current.click()}>
-                  <div className="upload-icon-box audio-music-icon"></div>
-                  <span className="upload-main-text">click to upload audio</span>
-                  <span className="upload-sub-text">(MP4, WebM, MOV)</span>
-                  {files.audio && <div className="file-selected-badge">✓ {files.audio.name}</div>}
-                </div>
-              </div>
-
-              {submitError && (
-                <div style={{ color: 'red', marginBottom: '10px', fontSize: '14px' }}>{submitError}</div>
-              )}
-              <div className="form-actions multi-buttons">
-                <button type="button" className="vc-back-btn" onClick={handleBackStep}>Back</button>
-                <button type="submit" className="vc-submit-btn" disabled={isSubmitting}>
-                  {isSubmitting ? 'Submitting...' : 'Submit'}
-                </button>
-              </div>
-            </form>
-          )}
-
+          <h2 className="success-title">Request Submitted</h2>
+          <p className="success-desc">
+            Your video coverage request has been submitted. We will contact you by email with next steps.
+          </p>
+          <button className="success-btn" onClick={resetForm}>
+            Submit Another Request
+          </button>
         </div>
-
-        {/* BACK TO SERVICES LINK */}
-        <div className="back-services-link">
-          <span onClick={() => navigate('/services')}>← Back to Services</span>
-        </div>
-
       </div>
+    );
+  }
+
+  return (
+    <div className="form-wrapper">
+      <div className="form-card">
+        <div className="form-header">
+          <div className="form-header-inner">
+            <div>
+              <h1 className="form-title">Gumaca Public Information Office</h1>
+              <p className="form-subtitle">Video Coverage Request</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="form-body">
+          <StepIndicator current={currentStep} />
+
+          <div className="step-heading">
+            <h2>{STEP_LABELS[currentStep - 1]}</h2>
+            <p>
+              {currentStep === 1 && 'Provide your contact information for the video coverage request.'}
+              {currentStep === 2 && 'Provide the event and coverage details.'}
+              {currentStep === 3 && 'Upload any reference video, image, or audio files.'}
+            </p>
+          </div>
+
+          {currentStep === 1 && <Step1 data={formData} onChange={handleChange} />}
+          {currentStep === 2 && <Step2 data={formData} onChange={handleChange} onCheckbox={handleCheckbox} />}
+          {currentStep === 3 && <Step3 files={files} onFileChange={handleFileChange} refs={{ video: videoRef, image: imageRef, audio: audioRef }} />}
+
+          <div className="form-footer">
+            {currentStep > 1 ? (
+              <button type="button" className="btn-secondary" onClick={handleBackStep}>
+                <ArrowLeft size={16} /> Back
+              </button>
+            ) : (
+              <button type="button" className="btn-back-link" onClick={() => navigate('/services')}>
+                <ArrowLeft size={12} /> Back to Services
+              </button>
+            )}
+            <button type="button" className="btn-primary" onClick={currentStep === STEP_LABELS.length ? handleSubmitAll : handleNextStep} disabled={!canProceed() || isSubmitting}>
+              {currentStep === STEP_LABELS.length ? (isSubmitting ? 'Submitting...' : 'Submit Request') : 'Next'}
+            </button>
+          </div>
+          {submitError && <div className="submit-error">{submitError}</div>}
+        </div>
+      </div>
+      <p className="form-caption">Municipality of Gumaca, Quezon · Public Information Office</p>
     </div>
   );
 }

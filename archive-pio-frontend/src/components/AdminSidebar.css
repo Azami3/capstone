@@ -1,0 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&display=swap');
+
+/* ─── Sidebar ─────────────────────────────────────────────────────────────── */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+    width: 260px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: hsl(222 45% 8%);
+    border-right: 1px solid hsl(222 30% 16%);
+    box-sizing: border-box;
+    z-index: 1000;
+}
+
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 24px 20px;
+    border-bottom: 1px solid hsl(222 30% 16%);
+}
+
+.sidebar__logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: hsl(40 90% 55%);
+    color: white;
+    flex-shrink: 0;
+}
+
+.sidebar__app-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: hsl(210 30% 92%);
+}
+
+.sidebar__app-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: hsl(215 20% 45%);
+    margin-top: 1px;
+}
+
+.sidebar__nav {
+    flex: 1;
+    padding: 16px 12px 96px;
+    /* extra bottom space for pinned logout footer */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    /* Ginawang 4px para may tamang pagitan ang bawat rows */
+}
+
+.sidebar__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    /* Dinagdagan ang horizontal padding */
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-family: 'Syne', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: hsl(210 20% 60%);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    text-align: left;
+}
+
+.sidebar__nav-item:hover {
+    background: hsl(222 40% 14%);
+    color: white;
+}
+
+.sidebar__nav-item--active {
+    background: hsl(222 55% 22%);
+    color: white;
+    box-shadow: 0 0 0 1px hsl(222 55% 30%);
+}
+
+.sidebar__nav-item--active svg {
+    color: hsl(213 94% 72%);
+}
+
+.sidebar__nav-dot {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: hsl(213 94% 72%);
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.sidebar__footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 16px 12px 20px;
+    border-top: 1px solid hsl(222 30% 16%);
+    background: linear-gradient(180deg, transparent 0%, rgba(10, 16, 36, 0.88) 100%);
+}
+
+.sidebar__logout {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-family: 'Syne', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: hsl(210 20% 55%);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    text-align: left;
+}
+
+.sidebar__logout:hover {
+    background: hsl(0 60% 18%);
+    color: hsl(0 80% 80%);
+}

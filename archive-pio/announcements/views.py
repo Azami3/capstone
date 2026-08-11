@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -6,9 +7,14 @@ from .serializers import AnnouncementSerializer, AnnouncementAttachmentSerialize
 
 
 class AnnouncementViewSet(viewsets.ModelViewSet):
-    queryset = Announcement.objects.all().order_by('-pinned', '-created_at')
     serializer_class = AnnouncementSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        expired = Announcement.objects.filter(pinned=True, pin_until__isnull=False, pin_until__lt=timezone.now())
+        if expired.exists():
+            expired.update(pinned=False)
+        return Announcement.objects.all().order_by('-pinned', '-created_at')
 
     def create(self, request, *args, **kwargs):
         # Accept multipart/form-data with optional 'attachments' file inputs
@@ -17,6 +23,7 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
             'body': request.data.get('body', ''),
             'category': request.data.get('category', 'General'),
             'pinned': request.data.get('pinned', 'false') in ['true', 'True', '1', True],
+            'pin_until': request.data.get('pin_until') or None,
             'department': request.data.get('department', 'Office of the Mayor'),
         }
         serializer = self.get_serializer(data=data)

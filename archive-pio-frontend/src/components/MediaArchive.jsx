@@ -158,16 +158,16 @@ function UploadDialog({ open, onClose, onSubmit, mode }) {
 
     return (
         <div className="ma-modal-overlay" onClick={handleClose}>
-            <div className="ma-modal-content max-w-lg" onClick={(e) => e.stopPropagation()} style={{ color: "#000000" }}>
+            <div className="ma-modal-content max-w-lg" onClick={(e) => e.stopPropagation()}>
                 <div className="ma-modal-header">
-                    <h2 className="ma-dialog-title" style={{ color: "#000000", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
+                    <h2 className="ma-dialog-title">
                         <TypeIcon type={mode === "media" ? "image" : "document"} />
                         {mode === "media" ? "Upload Media" : "Upload Document"}
                     </h2>
                     <button className="ma-modal-close-btn" onClick={handleClose}>&times;</button>
                 </div>
 
-                <div className="ma-dialog-form" style={{ marginTop: "20px" }}>
+                <div className="ma-dialog-form">
                     {/* File Drag and Drop Zone */}
                     <div
                         className={dropzoneClass}
@@ -175,29 +175,28 @@ function UploadDialog({ open, onClose, onSubmit, mode }) {
                         onDragLeave={() => setDragging(false)}
                         onDrop={handleDrop}
                         onClick={() => inputRef.current?.click()}
-                        style={{ border: "2px dashed #cbd5e1", padding: "20px", borderRadius: "8px", textAlign: "center", cursor: "pointer", background: dragging ? "#f1f5f9" : "transparent" }}
                     >
                         <input
                             ref={inputRef}
                             type="file"
                             accept={acceptMap[mode]}
-                            style={{ display: "none" }}
+                            className="ma-hidden-input"
                             onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
                         />
                         {file ? (
                             <div className="ma-dropzone__inner">
                                 {preview ? (
-                                    <img src={preview} alt="preview" className="ma-dropzone__preview" style={{ maxWidth: "100%", maxHeight: "150px", borderRadius: "4px" }} />
+                                    <img src={preview} alt="preview" className="ma-dropzone__preview" />
                                 ) : (
-                                    <span style={{ fontSize: 32 }}>✅</span>
+                                    <span className="ma-dropzone__check">✅</span>
                                 )}
-                                <p className="ma-dropzone__filename" style={{ color: "#000000", margin: "8px 0 4px 0" }}>{file.name}</p>
-                                <p className="ma-dropzone__filesize" style={{ color: "#64748b", margin: 0 }}>{formatBytes(file.size)}</p>
+                                <p className="ma-dropzone__filename">{file.name}</p>
+                                <p className="ma-dropzone__filesize">{formatBytes(file.size)}</p>
                             </div>
                         ) : (
                             <div className="ma-dropzone__inner">
-                                <p className="ma-dropzone__title" style={{ color: "#000000", fontWeight: "500", margin: "0 0 4px 0" }}>Drag & drop or click to select</p>
-                                <p className="ma-dropzone__hint" style={{ color: "#64748b", fontSize: "12px", margin: 0 }}>
+                                <p className="ma-dropzone__title">Drag & drop or click to select</p>
+                                <p className="ma-dropzone__hint">
                                     {mode === "media" ? "Images and videos supported" : "PDF, Word, Excel, PowerPoint, TXT, CSV"}
                                 </p>
                             </div>
@@ -205,9 +204,9 @@ function UploadDialog({ open, onClose, onSubmit, mode }) {
                     </div>
 
                     {/* Date Picker Input */}
-                    <div className="ma-field" style={{ marginTop: "15px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                        <label htmlFor="datetime" className="ma-field__label" style={{ color: "#000000", fontWeight: "500", fontSize: "14px" }}>
-                            📅 Date & Time
+                    <div className="ma-field">
+                        <label htmlFor="datetime" className="ma-field__label">
+                            Date & Time
                         </label>
                         <input
                             id="datetime"
@@ -215,13 +214,12 @@ function UploadDialog({ open, onClose, onSubmit, mode }) {
                             value={dateTime}
                             onChange={(e) => setDateTime(e.target.value)}
                             className="ma-field__input"
-                            style={{ color: "#000000", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
                         />
                     </div>
 
                     {/* Context / Info Description Area */}
-                    <div className="ma-field" style={{ marginTop: "15px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                        <label htmlFor="description" className="ma-field__label" style={{ color: "#000000", fontWeight: "500", fontSize: "14px" }}>
+                    <div className="ma-field">
+                        <label htmlFor="description" className="ma-field__label">
                             Description
                         </label>
                         <textarea
@@ -231,19 +229,17 @@ function UploadDialog({ open, onClose, onSubmit, mode }) {
                             onChange={(e) => setDesc(e.target.value)}
                             rows={3}
                             className="ma-field__textarea"
-                            style={{ color: "#000000", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", resize: "none" }}
                         />
                     </div>
 
                     {/* Footer Interactive Actions */}
-                    <div className="ma-dialog-actions" style={{ marginTop: "20px", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-                        <button className="ma-btn-cancel" onClick={handleClose} style={{ padding: "8px 16px", background: "#f1f5f9", border: "none", borderRadius: "6px", cursor: "pointer", color: "#334155" }}>
+                    <div className="ma-dialog-actions">
+                        <button className="ma-btn ma-btn-cancel" onClick={handleClose}>
                             Cancel
                         </button>
                         <button
                             onClick={handleSubmit}
-                            className={mode === "media" ? "ma-submit-btn--media" : "ma-submit-btn--doc"}
-                            style={{ padding: "8px 16px", background: mode === "media" ? "#2563eb" : "#16a34a", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}
+                            className={`ma-btn ${mode === "media" ? "ma-submit-btn--media" : "ma-submit-btn--doc"}`}
                         >
                             {mode === "media" ? "Upload Media" : "Upload Document"}
                         </button>
@@ -302,130 +298,108 @@ function PreviewDialog({ item, onClose }) {
 
     return (
         <div className="ma-modal-overlay" onClick={onClose}>
-            <div className="ma-modal-content max-w-2xl" onClick={(e) => e.stopPropagation()} style={{ color: "#000000" }}>
+            <div className="ma-modal-content max-w-2xl" onClick={(e) => e.stopPropagation()}>
                 <div className="ma-modal-header">
-                    <h2 className="ma-preview-title" style={{ color: "#000000", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}>
+                    <h2 className="ma-preview-title">
                         <TypeIcon type={item.type} /> {item.name}
                     </h2>
                     <button className="ma-modal-close-btn" onClick={onClose}>&times;</button>
                 </div>
 
-                <div className="ma-preview-body" style={{ marginTop: "20px", maxHeight: "600px", overflowY: "auto" }}>
+                <div className="ma-preview-body">
                     {/* Description Section - Prominent at top */}
                     {item.description && (
-                        <div style={{ marginBottom: "20px", padding: "15px", background: "#e3f2fd", borderLeft: "4px solid #2563eb", borderRadius: "6px" }}>
-                            <p style={{ color: "#1e40af", margin: "0 0 8px 0", fontSize: "14px", fontWeight: "600" }}>📝 Description</p>
-                            <p style={{ color: "#1e293b", margin: 0, whiteSpace: "pre-wrap", lineHeight: "1.5" }}>{item.description}</p>
+                        <div className="ma-description-banner">
+                            <p className="ma-description-banner__title">Description</p>
+                            <p className="ma-description-banner__text">{item.description}</p>
                         </div>
                     )}
 
                     {/* Media Preview */}
                     {item.type === "image" && (
-                        <img src={fileUrl} alt={item.name || item.file_name} className="ma-preview-media" style={{ width: "100%", maxHeight: "350px", objectFit: "contain", borderRadius: "6px", background: "#f8fafc", marginBottom: "20px" }} />
+                        <img src={fileUrl} alt={item.name || item.file_name} className="ma-preview-media" />
                     )}
                     {item.type === "video" && (
-                        <video src={fileUrl} controls className="ma-preview-media" style={{ width: "100%", maxHeight: "350px", borderRadius: "6px", background: "#f8fafc", marginBottom: "20px" }} />
+                        <video src={fileUrl} controls className="ma-preview-media" />
                     )}
 
                     {/* Document Preview */}
                     {item.type === "document" && (
                         <>
                             {isPDF ? (
-                                <div style={{ marginBottom: "20px" }}>
-                                    <div style={{ padding: "30px", background: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)", borderRadius: "8px", border: "2px solid #fcd34d", marginBottom: "15px", textAlign: "center" }}>
-                                        <div style={{ fontSize: "48px", marginBottom: "15px" }}>📕</div>
-                                        <p style={{ color: "#92400e", margin: "0 0 8px 0", fontWeight: "600", fontSize: "16px" }}>PDF Document</p>
-                                        <p style={{ color: "#92400e", margin: "0 0 15px 0", fontSize: "13px" }}>Download the PDF to view it in your preferred reader</p>
-                                        <p style={{ color: "#92400e", margin: "0", fontSize: "12px" }}>
-                                            📁 File: <strong>{item.name}</strong>
-                                        </p>
-                                        <p style={{ color: "#92400e", margin: "8px 0 0 0", fontSize: "12px" }}>
-                                            💾 Size: <strong>{formatBytes(item.size)}</strong>
-                                        </p>
-                                    </div>
+                                <div className="ma-doc-card ma-doc-card--pdf">
+                                    <div className="ma-doc-card__icon">[PDF]</div>
+                                    <p className="ma-doc-card__title">PDF Document</p>
+                                    <p className="ma-doc-card__text">Download the PDF to view it in your preferred reader</p>
+                                    <p className="ma-doc-card__meta">File: <strong>{item.name}</strong></p>
+                                    <p className="ma-doc-card__meta">Size: <strong>{formatBytes(item.size)}</strong></p>
                                 </div>
                             ) : isTXT ? (
                                 loading ? (
-                                    <div style={{ padding: "40px", textAlign: "center", background: "#f8fafc", borderRadius: "6px", marginBottom: "20px", color: "#000000" }}>
-                                        Loading document content...
-                                    </div>
+                                    <div className="ma-preview-message">Loading document...</div>
                                 ) : textContent ? (
-                                    <div style={{ padding: "15px", background: "#f8fafc", borderRadius: "6px", border: "1px solid #cbd5e1", marginBottom: "20px", fontFamily: "monospace", fontSize: "12px", lineHeight: "1.6", maxHeight: "400px", overflowY: "auto", whiteSpace: "pre-wrap", wordBreak: "break-word", color: "#1e293b" }}>
-                                        {textContent}
-                                    </div>
+                                    <div className="ma-preview-text">{textContent}</div>
                                 ) : (
-                                    <div style={{ padding: "40px", textAlign: "center", background: "#f8fafc", borderRadius: "6px", marginBottom: "20px" }}>
+                                    <div className="ma-preview-message">
                                         <TypeIcon type={item.type} />
-                                        <p style={{ color: "#000000", marginTop: 8, fontWeight: "500" }}>Could not load document content</p>
+                                        <p className="ma-preview-message__text">Could not load document content</p>
                                     </div>
                                 )
                             ) : isWord ? (
-                                <div style={{ marginBottom: "20px" }}>
-                                    <div style={{ padding: "30px", background: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)", borderRadius: "8px", border: "2px solid #bfdbfe", marginBottom: "15px", textAlign: "center" }}>
-                                        <div style={{ fontSize: "48px", marginBottom: "15px" }}>📄</div>
-                                        <p style={{ color: "#1e40af", margin: "0 0 8px 0", fontWeight: "600", fontSize: "16px" }}>Word Document</p>
-                                        <p style={{ color: "#0c4a6e", margin: "0 0 15px 0", fontSize: "13px" }}>This document needs to be opened in Microsoft Word or a compatible application</p>
-                                        <p style={{ color: "#0c4a6e", margin: "0", fontSize: "12px" }}>
-                                            📁 File: <strong>{item.name}</strong>
-                                        </p>
-                                        <p style={{ color: "#0c4a6e", margin: "8px 0 0 0", fontSize: "12px" }}>
-                                            💾 Size: <strong>{formatBytes(item.size)}</strong>
-                                        </p>
-                                    </div>
+                                <div className="ma-doc-card ma-doc-card--word">
+                                    <div className="ma-doc-card__icon">[DOC]</div>
+                                    <p className="ma-doc-card__title">Word Document</p>
+                                    <p className="ma-doc-card__text">This document needs to be opened in Microsoft Word or a compatible application</p>
+                                    <p className="ma-doc-card__meta">File: <strong>{item.name}</strong></p>
+                                    <p className="ma-doc-card__meta">Size: <strong>{formatBytes(item.size)}</strong></p>
                                 </div>
                             ) : (
-                                <div style={{ marginBottom: "20px" }}>
-                                    <div style={{ padding: "30px", background: "linear-gradient(135deg, #f3e8ff 0%, #f0e7fe 100%)", borderRadius: "8px", border: "2px solid #ddd6fe", textAlign: "center" }}>
-                                        <div style={{ fontSize: "48px", marginBottom: "15px" }}>📎</div>
-                                        <p style={{ color: "#6d28d9", margin: "0 0 8px 0", fontWeight: "600", fontSize: "16px" }}>Document File</p>
-                                        <p style={{ color: "#6d28d9", margin: "0 0 15px 0", fontSize: "13px" }}>Download to view this document</p>
-                                        <p style={{ color: "#6d28d9", margin: "0", fontSize: "12px" }}>
-                                            📁 File: <strong>{item.name}</strong>
-                                        </p>
-                                        <p style={{ color: "#6d28d9", margin: "8px 0 0 0", fontSize: "12px" }}>
-                                            💾 Size: <strong>{formatBytes(item.size)}</strong>
-                                        </p>
-                                    </div>
+                                <div className="ma-doc-card ma-doc-card--generic">
+                                    <div className="ma-doc-card__icon">[FILE]</div>
+                                    <p className="ma-doc-card__title">Document File</p>
+                                    <p className="ma-doc-card__text">Download to view this document</p>
+                                    <p className="ma-doc-card__meta">File: <strong>{item.name}</strong></p>
+                                    <p className="ma-doc-card__meta">Size: <strong>{formatBytes(item.size)}</strong></p>
                                 </div>
                             )}
-                            <a href={fileUrl} download={item.name || item.file_name} className="ma-preview-download" style={{ display: "inline-block", padding: "12px 24px", background: "#2563eb", color: "#fff", borderRadius: "6px", textDecoration: "none", marginBottom: "20px", fontWeight: "600", fontSize: "14px" }}>
-                                📥 Download File
+                            <a href={fileUrl} download={item.name || item.file_name} className="ma-preview-download">
+                                Download File
                             </a>
                         </>
                     )}
 
                     {item.type === "other" && (
-                        <div className="ma-preview-nopreview" style={{ padding: "40px", textAlign: "center", background: "#f8fafc", borderRadius: "6px", marginBottom: "20px" }}>
+                        <div className="ma-preview-nopreview">
                             <TypeIcon type={item.type} />
-                            <p style={{ color: "#000000", marginTop: 8, fontWeight: "500" }}>Preview not available</p>
-                            <a href={fileUrl} download={item.name || item.file_name} className="ma-preview-download" style={{ display: "inline-block", marginTop: "10px", padding: "8px 16px", background: "#2563eb", color: "#fff", borderRadius: "6px", textDecoration: "none" }}>
-                                📥 Download File
+                            <p className="ma-preview-message__text">Preview not available</p>
+                            <a href={fileUrl} download={item.name || item.file_name} className="ma-preview-download">
+                                Download File
                             </a>
                         </div>
                     )}
 
                     {/* Metadata Section */}
-                    <div className="ma-preview-meta" style={{ color: "#000000", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", background: "#f1f5f9", padding: "15px", borderRadius: "6px" }}>
+                    <div className="ma-preview-meta">
                         <div>
-                            <p className="ma-preview-meta__key" style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>Type</p>
+                            <p className="ma-preview-meta__key">Type</p>
                             <TypeBadge type={item.type} />
                         </div>
                         <div>
-                            <p className="ma-preview-meta__key" style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>Size</p>
-                            <p className="ma-preview-meta__val" style={{ margin: "4px 0 0 0", fontWeight: "500" }}>{formatBytes(item.size)}</p>
+                            <p className="ma-preview-meta__key">Size</p>
+                            <p className="ma-preview-meta__val">{formatBytes(item.size)}</p>
                         </div>
                         <div>
-                            <p className="ma-preview-meta__key" style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>Category</p>
-                            <p className="ma-preview-meta__val" style={{ margin: "4px 0 0 0", fontWeight: "500" }}>{item.category === 'media' ? '🎬 Media' : '📄 Document'}</p>
+                            <p className="ma-preview-meta__key">Category</p>
+                            <p className="ma-preview-meta__val">{item.category === 'media' ? 'Media' : 'Document'}</p>
                         </div>
                         <div>
-                            <p className="ma-preview-meta__key" style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>Uploaded</p>
-                            <p className="ma-preview-meta__val" style={{ margin: "4px 0 0 0", fontWeight: "500", fontSize: "12px" }}>{new Date(item.uploadedAt).toLocaleString()}</p>
+                            <p className="ma-preview-meta__key">Uploaded</p>
+                            <p className="ma-preview-meta__val">{new Date(item.uploadedAt).toLocaleString()}</p>
                         </div>
                         {item.request && (
                             <div>
-                                <p className="ma-preview-meta__key" style={{ color: "#64748b", margin: 0, fontSize: "12px" }}>From Request</p>
-                                <p className="ma-preview-meta__val" style={{ margin: "4px 0 0 0", fontWeight: "500", color: "#2563eb" }}>Request #{item.request}</p>
+                                <p className="ma-preview-meta__key">From Request</p>
+                                <p className="ma-preview-meta__val ma-preview-meta__val--link">Request #{item.request}</p>
                             </div>
                         )}
                     </div>
@@ -448,6 +422,12 @@ export default function MediaArchive({ onNavigate, onLogout }) {
     const [filterCategory, setFilterCategory] = useState("all");
     const [filterSource, setFilterSource] = useState("all"); // "all", "standalone", "request"
     const [loading, setLoading] = useState(true);
+    const galleryTabs = [
+        { key: 'all', title: 'All' },
+        { key: 'media', title: 'Media' },
+        { key: 'document', title: 'Documents' },
+        { key: 'other', title: 'Other' },
+    ];
     const [requestsLoading, setRequestsLoading] = useState(true);
     const [announcementsLoading, setAnnouncementsLoading] = useState(true);
     const [selectedRequest, setSelectedRequest] = useState(null);
@@ -629,128 +609,163 @@ export default function MediaArchive({ onNavigate, onLogout }) {
     const hasFilters = search || filterType !== "all" || filterYear !== "all" || filterCategory !== "all" || filterSource !== "all";
 
     return (
-        <div className="overview-container" style={{ color: "#000000" }}>
+        <div className="overview-container">
             {/* Main Work Content Structure */}
-            <main className="dashboard-main ma-page" style={{ padding: '40px', overflowX: 'hidden', flex: 1 }}>
+            <main className="dashboard-main ma-page">
 
                 {/* Top Control Header */}
-                <div className="ma-header" style={{ display: "flex", justifyContent: "between", alignItems: "center", marginBottom: "20px" }}>
+                <div className="ma-header">
                     <div>
-                        <h1 className="ma-header__title" style={{ color: "#000000", margin: 0 }}>MEDIA ARCHIVE</h1>
-                        <p className="ma-header__subtitle" style={{ color: "#64748b", margin: "4px 0 0 0" }}>Upload and browse archived media and documents.</p>
+                        <h1 className="ma-header__title">MEDIA ARCHIVE</h1>
+                        <p className="ma-header__subtitle">Upload and browse archived media and documents.</p>
                     </div>
-                    <div className="ma-header__actions" style={{ display: "flex", gap: "10px" }}>
-                        <button className="ma-btn-doc" onClick={() => setUploadDialog("document")} style={{ padding: "10px 16px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>
-                            📄 Upload Document
+                    <div className="ma-header__actions">
+                        <button className="ma-btn-doc" onClick={() => setUploadDialog("document")}>{/* keep existing text */}
+                            Upload Document
                         </button>
-                        <button className="ma-btn-media" onClick={() => setUploadDialog("media")} style={{ padding: "10px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>
-                            📤 Upload Media
+                        <button className="ma-btn-media" onClick={() => setUploadDialog("media")}>{/* keep existing text */}
+                            Upload Media
                         </button>
                     </div>
                 </div>
 
                 {/* Native Filter Layout Controls */}
-                <div className="ma-filters" style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-                    <div className="ma-search-wrap" style={{ position: "relative", flex: 1, minWidth: "200px" }}>
-                        <input
-                            className="ma-search-input"
-                            placeholder="🔍 Search by name or description..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            style={{ color: "#000000", width: "100%", padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
-                        />
+                <div className="ma-filters">
+                    <div className="ma-filter-controls">
+                        <div className="ma-search-wrap">
+                            <input
+                                className="ma-search-input"
+                                placeholder="Search by name or description..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                aria-label="Search media archive"
+                            />
+                            {search && (
+                                <button
+                                    type="button"
+                                    className="ma-search-clear"
+                                    onClick={() => setSearch("")}
+                                    aria-label="Clear search"
+                                >
+                                    ✖
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="ma-controls-right">
+                            <div className="ma-gallery-tabs">
+                                {galleryTabs.map((tab) => (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setFilterCategory(tab.key)}
+                                        className={filterCategory === tab.key ? 'ma-pill ma-pill--active' : 'ma-pill'}
+                                    >
+                                        {tab.title}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <select className="ma-select-trigger" value={filterSource} onChange={(e) => setFilterSource(e.target.value)}>
+                                <option value="all">All Sources</option>
+                                <option value="standalone">Standalone Files</option>
+                                <option value="request">Request Files</option>
+                            </select>
+
+                            <select className="ma-select-trigger" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+                                <option value="all">All Types</option>
+                                <option value="image">Images</option>
+                                <option value="video">Videos</option>
+                                <option value="document">Documents</option>
+                                <option value="other">Other</option>
+                            </select>
+
+                            <select className="ma-select-trigger ma-select-trigger--sm" value={filterYear} onChange={(e) => setFilterYear(e.target.value)}>
+                                <option value="all">All Years</option>
+                                {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                            </select>
+
+                            {hasFilters && (
+                                <button className="ma-btn-clear" onClick={clearFilters}>
+                                    Clear Filters
+                                </button>
+                            )}
+                        </div>
                     </div>
 
-                    <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#fff", color: "#000" }}>
-                        <option value="all">All Categories</option>
-                        <option value="media">Media</option>
-                        <option value="document">Documents</option>
-                    </select>
-
-                    <select value={filterSource} onChange={(e) => setFilterSource(e.target.value)} style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#fff", color: "#000" }}>
-                        <option value="all">All Sources</option>
-                        <option value="standalone">Standalone Files</option>
-                        <option value="request">Request Files</option>
-                    </select>
-
-                    <select value={filterType} onChange={(e) => setFilterType(e.target.value)} style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#fff", color: "#000" }}>
-                        <option value="all">All Types</option>
-                        <option value="image">Images</option>
-                        <option value="video">Videos</option>
-                        <option value="document">Documents</option>
-                        <option value="other">Other</option>
-                    </select>
-
-                    <select value={filterYear} onChange={(e) => setFilterYear(e.target.value)} style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#fff", color: "#000" }}>
-                        <option value="all">All Years</option>
-                        {years.map((y) => <option key={y} value={y}>{y}</option>)}
-                    </select>
-
-                    {hasFilters && (
-                        <button className="ma-btn-clear" onClick={clearFilters} style={{ padding: "8px 12px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>
-                            Clear Filters
-                        </button>
-                    )}
                 </div>
 
                 {/* Files Outputs */}
                 <div className="ma-content">
-                    <div className="ma-content__header" style={{ display: "flex", justifyContent: "space-between", marginBottom: "15px" }}>
-                        <div className="ma-content__label" style={{ color: "#000000", fontWeight: 'bold' }}>
-                            📁 Archived Files
+                    <div className="ma-content__header">
+                        <div className="ma-content__label">
+                            Archived Files
                         </div>
-                        <span className="ma-content__count" style={{ color: "#000000" }}>{filtered.length} item(s)</span>
+                        <span className="ma-content__count">{filtered.length} item(s)</span>
                     </div>
 
-                    {filtered.length === 0 ? (
-                        <div className="ma-empty" style={{ padding: "40px", textAlign: "center", background: "#f8fafc", borderRadius: "8px" }}>
-                            <div className="ma-empty__icon-wrap" style={{ fontSize: 40, marginBottom: "10px" }}>📦</div>
-                            <p className="ma-empty__title" style={{ color: "#000000", fontWeight: 600, margin: 0 }}>
+                    {loading ? (
+                        <div className="ma-empty">
+                            <div className="ma-empty__icon-wrap">…</div>
+                            <p className="ma-empty__title">
+                                Loading media archive...
+                            </p>
+                            <p className="ma-empty__sub">
+                                Please wait while we load your files.
+                            </p>
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div className="ma-empty">
+                            <div className="ma-empty__icon-wrap">∅</div>
+                            <p className="ma-empty__title">
                                 {items.length === 0 ? "No files archived yet." : "No results match your filters."}
                             </p>
-                            <p className="ma-empty__sub" style={{ color: "#64748b", margin: "4px 0 0 0" }}>
+                            <p className="ma-empty__sub">
                                 {items.length === 0 ? "Use the Upload buttons above to add files." : "Try adjusting your search filters."}
                             </p>
                         </div>
                     ) : (
-                        <div className="ma-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "20px" }}>
+                        <div className="ma-grid ma-grid--files">
                             {filtered.map((item) => (
-                                <div key={item.id} className="ma-card" style={{ border: "1px solid #e2e8f0", borderRadius: "8px", overflow: "hidden", background: "#fff" }}>
-                                    <div className="ma-card__thumb" style={{ height: "140px", background: "#f1f5f9", position: "relative" }}>
+                                <div key={item.id} className="ma-card">
+                                    <div className="ma-card__thumb">
                                         {item.type === "image" ? (
-                                            <img src={getMediaUrl(item)} alt={item.name || item.file_name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                            <img src={getMediaUrl(item)} alt={item.name || item.file_name} />
                                         ) : item.type === "video" ? (
-                                            <video src={getMediaUrl(item)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                            <video src={getMediaUrl(item)} />
                                         ) : (
-                                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: "#64748b" }}>
+                                            <div className="ma-card__thumb-placeholder">
                                                 <TypeIcon type={item.type} />
                                             </div>
                                         )}
 
                                         <div className="ma-card__overlay">
-                                            <button className="ma-card__action-btn" onClick={() => setPreviewItem(item)} title="View">👁️</button>
-                                            <button className="ma-card__action-btn" onClick={() => handleDelete(item.id)} title="Delete">🗑️</button>
+                                            <button className="ma-card__action-btn ma-card__action-btn--view" onClick={() => setPreviewItem(item)} title="View">👁</button>
+                                            <button className="ma-card__action-btn ma-card__action-btn--delete" onClick={() => handleDelete(item.id)} title="Delete">×</button>
                                         </div>
 
-                                        <span className={`ma-card__cat-badge ma-card__cat-badge--${item.category}`} style={{ position: "absolute", top: "8px", left: "8px", padding: "2px 6px", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", color: "#fff", background: item.category === "media" ? "#2563eb" : "#16a34a" }}>
-                                            {item.category === "media" ? "Media" : "Doc"}
+                                        <span className={`ma-card__cat-badge ma-card__cat-badge--${item.category}`}>
+                                            {item.category === "media" ? "Media" : item.category === "document" ? "Document" : "Other"}
                                         </span>
                                     </div>
 
-                                    <div className="ma-card__info" style={{ padding: "12px", color: "#000000" }}>
-                                        <div className="ma-card__name-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: "4px" }}>
-                                            <p className="ma-card__name" title={item.name || item.file_name} style={{ color: "#000000", fontWeight: 600, margin: 0, fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{item.name || item.file_name}</p>
+                                    <div className="ma-card__info">
+                                        <div className="ma-card__name-row">
+                                            <p className="ma-card__name" title={item.name || item.file_name}>{item.name || item.file_name}</p>
                                         </div>
                                         {item.description && (
-                                            <p className="ma-card__desc" style={{ color: "#64748b", fontSize: "12px", margin: "4px 0 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.description}</p>
+                                            <p className="ma-card__desc">{item.description}</p>
                                         )}
                                         {item.request && (
-                                            <p style={{ color: "#2563eb", fontSize: "11px", margin: "6px 0 0 0", fontWeight: "500", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📋 Request #{item.request}</p>
+                                            <p className="ma-card__request">Request #{item.request}</p>
                                         )}
-                                        <div className="ma-card__meta" style={{ color: "#64748b", fontSize: "11px", marginTop: "8px" }}>
-                                            <span>📅 {new Date(item.dateTime).toLocaleDateString()}</span>
+                                        <div className="ma-card__meta">
+                                            <span>{new Date(item.dateTime).toLocaleDateString()}</span>
                                         </div>
-                                        <p className="ma-card__size" style={{ color: "#000000", fontWeight: '500', fontSize: "12px", margin: "4px 0 0 0" }}>{formatBytes(item.size)}</p>
+                                        <div className="ma-card__footer">
+                                            <p className="ma-card__size">{formatBytes(item.size)}</p>
+                                            <TypeBadge type={item.type} />
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -759,117 +774,70 @@ export default function MediaArchive({ onNavigate, onLogout }) {
                 </div>
 
                 {/* Requests Section */}
-                <div style={{ marginTop: "40px" }}>
-                    <h2 style={{ color: "#000000", margin: "0 0 15px 0", fontSize: "22px", fontWeight: "600" }}>📋 Requests</h2>
-                    <p style={{ color: "#64748b", margin: "0 0 20px 0" }}>List of all requests in the system</p>
+                <div className="ma-section">
+                    <h2 className="ma-section__title">Requests</h2>
+                    <p className="ma-section__subtitle">List of all requests in the system</p>
 
                     {requestsLoading ? (
-                        <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>Loading requests...</div>
+                        <div className="ma-empty-state">Loading requests...</div>
                     ) : requests.length === 0 ? (
-                        <div style={{ padding: "40px", textAlign: "center", background: "#f1f5f9", borderRadius: "6px", color: "#64748b" }}>
-                            No requests found
-                        </div>
+                        <div className="ma-empty-state">No requests found</div>
                     ) : (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px" }}>
+                        <div className="ma-panel-grid">
                             {requests.map((req) => (
                                 <div
                                     key={req.id}
-                                    style={{
-                                        padding: "16px",
-                                        background: "#fff",
-                                        border: "1px solid #cbd5e1",
-                                        borderRadius: "8px",
-                                        cursor: "pointer",
-                                        transition: "all 0.2s",
-                                        boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)";
-                                        e.currentTarget.style.transform = "translateY(-2px)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-                                        e.currentTarget.style.transform = "translateY(0)";
-                                    }}
+                                    className="ma-panel"
+                                    onClick={() => setSelectedRequest(req)}
                                 >
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: "10px" }}>
-                                        <h3 style={{ color: "#1e293b", margin: 0, fontSize: "16px", fontWeight: "600", flex: 1 }}>
-                                            👤 {req.requester_name || `Request #${req.id}`}
+                                    <div className="ma-panel-header">
+                                        <h3 className="ma-panel-title">
+                                            {req.requester_name || `Request #${req.id}`}
                                         </h3>
-                                        <span style={{
-                                            padding: "4px 8px",
-                                            borderRadius: "4px",
-                                            fontSize: "11px",
-                                            fontWeight: "600",
-                                            background: req.status_display === "Completed" || req.status_display === "Approved" ? "#dcfce7" : req.status_display === "Pending" ? "#fef3c7" : "#fee2e2",
-                                            color: req.status_display === "Completed" || req.status_display === "Approved" ? "#15803d" : req.status_display === "Pending" ? "#b45309" : "#991b1b",
-                                        }}>
+                                        <span className={`ma-status-badge ${req.status_display === "Completed" || req.status_display === "Approved" ? "ma-status-badge--success" : req.status_display === "Pending" ? "ma-status-badge--warning" : "ma-status-badge--danger"}`}>
                                             {req.status_display || "unknown"}
                                         </span>
                                     </div>
 
                                     {req.request_type && (
-                                        <p style={{ color: "#475569", margin: "0 0 8px 0", fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                            🏷️ <strong>Type:</strong> {req.request_type}
+                                        <p className="ma-panel-copy">
+                                            <strong>Type:</strong> {req.request_type}
                                         </p>
                                     )}
 
                                     {req.email && (
-                                        <p style={{ color: "#64748b", margin: "0 0 8px 0", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                            📧 <strong>Email:</strong> {req.email || req.requester_email}
+                                        <p className="ma-panel-copy">
+                                            <strong>Email:</strong> {req.email || req.requester_email}
                                         </p>
                                     )}
 
-                                    <div style={{ color: "#64748b", fontSize: "12px", marginTop: "10px", display: "flex", flexDirection: "column", gap: "4px" }}>
+                                    <div className="ma-panel-meta">
                                         {req.request_type && (
-                                            <div>🏷️ <strong>Type:</strong> {req.request_type}</div>
+                                            <div><strong>Type:</strong> {req.request_type}</div>
                                         )}
                                         {req.submitted_at && (
-                                            <div>📅 <strong>Created:</strong> {new Date(req.submitted_at).toLocaleDateString()}</div>
+                                            <div><strong>Created:</strong> {new Date(req.submitted_at).toLocaleDateString()}</div>
                                         )}
                                     </div>
-                                    <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                                    <div className="ma-panel-actions">
                                         <button
-                                            onClick={() => setSelectedRequest(req)}
-                                            style={{
-                                                flex: 1,
-                                                padding: "8px",
-                                                background: "#2563eb",
-                                                color: "#fff",
-                                                border: "none",
-                                                borderRadius: "6px",
-                                                cursor: "pointer",
-                                                fontWeight: "600",
-                                                fontSize: "12px",
-                                                transition: "all 0.2s",
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedRequest(req);
                                             }}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = "#1d4ed8"}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = "#2563eb"}
+                                            className="ma-panel-btn ma-panel-btn--primary"
                                         >
-                                            👁️ View Details
+                                            View Details
                                         </button>
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 handleDeleteRequest(req.id || req.request_id);
                                             }}
-                                            style={{
-                                                flex: 0.4,
-                                                padding: "8px",
-                                                background: "#ef4444",
-                                                color: "#fff",
-                                                border: "none",
-                                                borderRadius: "6px",
-                                                cursor: "pointer",
-                                                fontWeight: "600",
-                                                fontSize: "12px",
-                                                transition: "all 0.2s",
-                                            }}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = "#dc2626"}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = "#ef4444"}
+                                            className="ma-panel-btn ma-panel-btn--danger"
                                             title="Delete this request"
                                         >
-                                            🗑️ Delete
+                                            Delete
                                         </button>
                                     </div>
                                 </div>
@@ -879,121 +847,74 @@ export default function MediaArchive({ onNavigate, onLogout }) {
                 </div>
 
                 {/* Announcements Section */}
-                <div style={{ marginTop: "40px" }}>
-                    <h2 style={{ color: "#000000", margin: "0 0 15px 0", fontSize: "22px", fontWeight: "600" }}>📢 Announcements</h2>
-                    <p style={{ color: "#64748b", margin: "0 0 20px 0" }}>List of all announcements</p>
+                <div className="ma-section">
+                    <h2 className="ma-section__title">Announcements</h2>
+                    <p className="ma-section__subtitle">List of all announcements</p>
 
                     {announcementsLoading ? (
-                        <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>Loading announcements...</div>
+                        <div className="ma-empty-state">Loading announcements...</div>
                     ) : announcements.length === 0 ? (
-                        <div style={{ padding: "40px", textAlign: "center", background: "#f1f5f9", borderRadius: "6px", color: "#64748b" }}>
-                            No announcements found
-                        </div>
+                        <div className="ma-empty-state">No announcements found</div>
                     ) : (
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "16px" }}>
+                        <div className="ma-panel-grid">
                             {announcements.map((ann) => (
                                 <div
                                     key={ann.announcement_id}
-                                    style={{
-                                        padding: "16px",
-                                        background: "#fff",
-                                        border: "1px solid #cbd5e1",
-                                        borderRadius: "8px",
-                                        cursor: "pointer",
-                                        transition: "all 0.2s",
-                                        boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.15)";
-                                        e.currentTarget.style.transform = "translateY(-2px)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.currentTarget.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
-                                        e.currentTarget.style.transform = "translateY(0)";
-                                    }}
+                                    className="ma-panel"
+                                    onClick={() => setSelectedAnnouncement(ann)}
                                 >
-                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: "10px" }}>
-                                        <h3 style={{ color: "#1e293b", margin: 0, fontSize: "16px", fontWeight: "600", flex: 1 }}>
+                                    <div className="ma-panel-header">
+                                        <h3 className="ma-panel-title">
                                             {ann.title}
                                         </h3>
-                                        <span style={{
-                                            padding: "4px 8px",
-                                            borderRadius: "4px",
-                                            fontSize: "11px",
-                                            fontWeight: "600",
-                                            background: ann.pinned ? "#fbbf24" : "#e0e7ff",
-                                            color: ann.pinned ? "#78350f" : "#3730a3",
-                                        }}>
-                                            {ann.pinned ? "📌 Pinned" : ann.category || "General"}
+                                        <span className={`ma-panel-tag ${ann.pinned ? "ma-tag--pinned" : "ma-tag--general"}`}>
+                                            {ann.pinned ? "Pinned" : ann.category || "General"}
                                         </span>
                                     </div>
 
                                     {ann.category && (
-                                        <p style={{ color: "#475569", margin: "0 0 8px 0", fontSize: "13px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                            🏷️ <strong>Category:</strong> {ann.category}
+                                        <p className="ma-panel-copy">
+                                            <strong>Category:</strong> {ann.category}
                                         </p>
                                     )}
 
                                     {ann.department && (
-                                        <p style={{ color: "#64748b", margin: "0 0 8px 0", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                            🏢 <strong>Department:</strong> {ann.department}
+                                        <p className="ma-panel-copy">
+                                            <strong>Department:</strong> {ann.department}
                                         </p>
                                     )}
 
-                                    <div style={{ color: "#64748b", fontSize: "12px", marginTop: "10px", display: "flex", flexDirection: "column", gap: "4px" }}>
+                                    <div className="ma-panel-meta">
                                         {ann.category && (
-                                            <div>🏷️ <strong>Category:</strong> {ann.category}</div>
+                                            <div><strong>Category:</strong> {ann.category}</div>
                                         )}
                                         {ann.created_at && (
-                                            <div>📅 <strong>Published:</strong> {new Date(ann.created_at).toLocaleDateString()}</div>
+                                            <div><strong>Published:</strong> {new Date(ann.created_at).toLocaleDateString()}</div>
                                         )}
                                         {ann.attachments && ann.attachments.length > 0 && (
-                                            <div>📎 <strong>Files:</strong> {ann.attachments.length} attachment(s)</div>
+                                            <div><strong>Files:</strong> {ann.attachments.length} attachment(s)</div>
                                         )}
                                     </div>
-                                    
-                                    <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+
+                                    <div className="ma-panel-actions">
                                         <button
-                                            onClick={() => setSelectedAnnouncement(ann)}
-                                            style={{
-                                                flex: 1,
-                                                padding: "8px",
-                                                background: "#2563eb",
-                                                color: "#fff",
-                                                border: "none",
-                                                borderRadius: "6px",
-                                                cursor: "pointer",
-                                                fontWeight: "600",
-                                                fontSize: "12px",
-                                                transition: "all 0.2s",
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedAnnouncement(ann);
                                             }}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = "#1d4ed8"}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = "#2563eb"}
+                                            className="ma-panel-btn ma-panel-btn--primary"
                                         >
-                                            👁️ View Details
+                                            View Details
                                         </button>
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 handleDeleteAnnouncement(ann.announcement_id);
                                             }}
-                                            style={{
-                                                flex: 0.4,
-                                                padding: "8px",
-                                                background: "#ef4444",
-                                                color: "#fff",
-                                                border: "none",
-                                                borderRadius: "6px",
-                                                cursor: "pointer",
-                                                fontWeight: "600",
-                                                fontSize: "12px",
-                                                transition: "all 0.2s",
-                                            }}
-                                            onMouseEnter={(e) => e.currentTarget.style.background = "#dc2626"}
-                                            onMouseLeave={(e) => e.currentTarget.style.background = "#ef4444"}
+                                            className="ma-panel-btn ma-panel-btn--danger"
                                             title="Delete this announcement"
                                         >
-                                            🗑️ Delete
+                                            Delete
                                         </button>
                                     </div>
                                 </div>
@@ -1005,172 +926,106 @@ export default function MediaArchive({ onNavigate, onLogout }) {
 
             {/* Announcement Details Modal */}
             {selectedAnnouncement && (
-                <div className="ma-modal-overlay" onClick={() => setSelectedAnnouncement(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-                    <div className="ma-modal-content max-w-3xl" onClick={(e) => e.stopPropagation()} style={{ color: "#000000", background: "#fff", borderRadius: "8px", maxWidth: "700px", maxHeight: "80vh", overflowY: "auto" }}>
-                        <div className="ma-modal-header" style={{ padding: "20px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "start" }}>
+                <div className="ma-modal-overlay" onClick={() => setSelectedAnnouncement(null)}>
+                    <div className="ma-modal-content max-w-3xl" onClick={(e) => e.stopPropagation()}>
+                        <div className="ma-modal-header">
                             <div>
-                                <h2 style={{ color: "#1e293b", margin: 0, fontSize: "20px", fontWeight: "600" }}>{selectedAnnouncement.title}</h2>
-                                <p style={{ color: "#64748b", margin: "8px 0 0 0", fontSize: "14px" }}>{selectedAnnouncement.category && `${selectedAnnouncement.category} - ${selectedAnnouncement.department || "N/A"}`}</p>
+                                <h2 className="ma-panel-title">{selectedAnnouncement.title}</h2>
+                                <p className="ma-panel-copy">{selectedAnnouncement.category && `${selectedAnnouncement.category} - ${selectedAnnouncement.department || "N/A"}`}</p>
                             </div>
-                            <button className="ma-modal-close-btn" onClick={() => setSelectedAnnouncement(null)} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b", padding: 0 }}>&times;</button>
+                            <button className="ma-modal-close-btn" onClick={() => setSelectedAnnouncement(null)}>&times;</button>
                         </div>
 
-                        <div className="ma-modal-body" style={{ padding: "20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                            <div>
-                                <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📋 Category</h3>
-                                <div style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px" }}>
-                                    <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{selectedAnnouncement.category || "N/A"}</p>
+                        <div className="ma-modal-body">
+                            <div className="ma-info-grid">
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">Category</p>
+                                    <p className="ma-info-card__value">{selectedAnnouncement.category || "N/A"}</p>
                                 </div>
-                            </div>
-
-                            <div>
-                                <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📍 Department</h3>
-                                <div style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px" }}>
-                                    <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{selectedAnnouncement.department || "N/A"}</p>
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">📍 Department</p>
+                                    <p className="ma-info-card__value">{selectedAnnouncement.department || "N/A"}</p>
                                 </div>
-                            </div>
-
-                            <div>
-                                <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📅 Published</h3>
-                                <div style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px" }}>
-                                    <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{selectedAnnouncement.created_at ? new Date(selectedAnnouncement.created_at).toLocaleString() : "N/A"}</p>
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">Published</p>
+                                    <p className="ma-info-card__value">{selectedAnnouncement.created_at ? new Date(selectedAnnouncement.created_at).toLocaleString() : "N/A"}</p>
                                 </div>
-                            </div>
-
-                            <div>
-                                <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📌 Status</h3>
-                                <div style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px" }}>
-                                    <span style={{
-                                        display: "inline-block",
-                                        padding: "6px 12px",
-                                        borderRadius: "4px",
-                                        fontSize: "12px",
-                                        fontWeight: "600",
-                                        background: selectedAnnouncement.pinned ? "#fbbf24" : "#e0e7ff",
-                                        color: selectedAnnouncement.pinned ? "#78350f" : "#3730a3",
-                                    }}>
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">📌 Status</p>
+                                    <span className={`ma-status-badge ${selectedAnnouncement.pinned ? "ma-tag--pinned" : "ma-tag--general"}`}>
                                         {selectedAnnouncement.pinned ? "📌 Pinned" : "Regular"}
                                     </span>
                                 </div>
                             </div>
-                        </div>
 
-                        <div style={{ padding: "20px", borderTop: "1px solid #e2e8f0" }}>
-                            <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📝 Content</h3>
-                            <div style={{ background: "#f8fafc", padding: "12px", borderRadius: "6px", color: "#1e293b", lineHeight: "1.6", whiteSpace: "pre-wrap", wordBreak: "break-word", maxHeight: "300px", overflowY: "auto" }}>
-                                {selectedAnnouncement.body}
-                            </div>
-                        </div>
-
-                        {selectedAnnouncement.attachments && selectedAnnouncement.attachments.length > 0 && (
-                            <div style={{ padding: "20px", borderTop: "1px solid #e2e8f0" }}>
-                                <h3 style={{ color: "#475569", margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>📎 Attachments ({selectedAnnouncement.attachments.length})</h3>
-                                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "12px" }}>
-                                    {selectedAnnouncement.attachments.map((att) => {
-                                        const isImage = att.name && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(att.name);
-                                        
-                                        return isImage ? (
-                                            <div key={att.attachment_id} style={{ overflow: "hidden", borderRadius: "6px", border: "1px solid #e2e8f0", background: "#f8fafc" }}>
-                                                <img
-                                                    src={att.url}
-                                                    alt={att.name || `Attachment ${att.attachment_id}`}
-                                                    style={{
-                                                        width: "100%",
-                                                        height: "200px",
-                                                        objectFit: "cover",
-                                                        display: "block",
-                                                    }}
-                                                />
-                                                <div style={{ padding: "8px", textAlign: "center", borderTop: "1px solid #e2e8f0" }}>
-                                                    <a
-                                                        href={att.url}
-                                                        download
-                                                        style={{
-                                                            color: "#2563eb",
-                                                            fontSize: "11px",
-                                                            fontWeight: "600",
-                                                            textDecoration: "none",
-                                                            cursor: "pointer",
-                                                        }}
-                                                    >
-                                                        📥 Download
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <a
-                                                key={att.attachment_id}
-                                                href={att.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                style={{
-                                                    padding: "10px",
-                                                    background: "#2563eb",
-                                                    color: "#fff",
-                                                    borderRadius: "6px",
-                                                    textDecoration: "none",
-                                                    fontSize: "12px",
-                                                    fontWeight: "600",
-                                                    textAlign: "center",
-                                                    transition: "all 0.2s",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    minHeight: "44px",
-                                                    overflow: "hidden",
-                                                    textOverflow: "ellipsis",
-                                                    whiteSpace: "nowrap",
-                                                }}
-                                                onMouseEnter={(e) => e.currentTarget.style.background = "#1d4ed8"}
-                                                onMouseLeave={(e) => e.currentTarget.style.background = "#2563eb"}
-                                            >
-                                                📥 {att.name || `File ${att.attachment_id}`}
-                                            </a>
-                                        );
-                                    })}
+                            <div className="ma-section-divider">
+                                <h3 className="ma-info-card__label">Content</h3>
+                                <div className="ma-content-box ma-content-box--scroll">
+                                    {selectedAnnouncement.body}
                                 </div>
                             </div>
-                        )}
 
-                        <div style={{ padding: "20px", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                            <button
-                                onClick={() => setSelectedAnnouncement(null)}
-                                style={{
-                                    padding: "8px 16px",
-                                    background: "#f1f5f9",
-                                    color: "#334155",
-                                    border: "none",
-                                    borderRadius: "6px",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
-                                    fontSize: "13px",
-                                    transition: "all 0.2s",
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#e2e8f0"}
-                                onMouseLeave={(e) => e.currentTarget.style.background = "#f1f5f9"}
-                            >
-                                Close
-                            </button>
-                            <button
-                                onClick={() => {
-                                    handleDeleteAnnouncement(selectedAnnouncement.announcement_id);
-                                }}
-                                style={{
-                                    padding: "8px 16px",
-                                    background: "#ef4444",
-                                    color: "#fff",
-                                    border: "none",
-                                    borderRadius: "6px",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
-                                    fontSize: "13px",
-                                    transition: "all 0.2s",
-                                }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "#dc2626"}
-                                onMouseLeave={(e) => e.currentTarget.style.background = "#ef4444"}
-                            >
-                                🗑️ Delete Announcement
-                            </button>
+                            {selectedAnnouncement.attachments && selectedAnnouncement.attachments.length > 0 && (
+                                <div className="ma-section-divider">
+                                    <h3 className="ma-info-card__label">Attachments ({selectedAnnouncement.attachments.length})</h3>
+                                    <div className="ma-attachment-grid">
+                                        {selectedAnnouncement.attachments.map((att) => {
+                                            const isImage = att.name && /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(att.name);
+
+                                            return isImage ? (
+                                                <div key={att.attachment_id} className="ma-attachment-card">
+                                                    <div className="ma-attachment-card__thumb">
+                                                        <img
+                                                            src={att.url}
+                                                            alt={att.name || `Attachment ${att.attachment_id}`}
+                                                        />
+                                                    </div>
+                                                    <div className="ma-attachment-card__meta">
+                                                        <p className="ma-attachment-card__title" title={att.name}>{att.name}</p>
+                                                        <a
+                                                            href={att.url}
+                                                            download
+                                                            className="ma-attachment-card__link"
+                                                        >
+                                                            Download
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div key={att.attachment_id} className="ma-attachment-card">
+                                                    <div className="ma-attachment-card__thumb">
+                                                        <TypeIcon type="document" />
+                                                    </div>
+                                                    <div className="ma-attachment-card__meta">
+                                                        <p className="ma-attachment-card__title" title={att.name}>{att.name || `File ${att.attachment_id}`}</p>
+                                                        <a
+                                                            href={att.url}
+                                                            download
+                                                            className="ma-attachment-card__link"
+                                                        >
+                                                            Download
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="ma-dialog-actions">
+                                <button className="ma-btn ma-btn-cancel" onClick={() => setSelectedAnnouncement(null)}>
+                                    Close
+                                </button>
+                                <button
+                                    className="ma-btn ma-panel-btn--danger"
+                                    onClick={() => {
+                                        handleDeleteAnnouncement(selectedAnnouncement.announcement_id);
+                                    }}
+                                >
+                                    Delete Announcement
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1178,97 +1033,82 @@ export default function MediaArchive({ onNavigate, onLogout }) {
 
             {/* Request Details Modal */}
             {selectedRequest && (
-                <div className="ma-modal-overlay" onClick={() => setSelectedRequest(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-                    <div className="ma-modal-content max-w-3xl" onClick={(e) => e.stopPropagation()} style={{ color: "#000000", background: "#fff", borderRadius: "8px", maxWidth: "700px", maxHeight: "80vh", overflowY: "auto" }}>
-                        <div className="ma-modal-header" style={{ padding: "20px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "start" }}>
+                <div className="ma-modal-overlay" onClick={() => setSelectedRequest(null)}>
+                    <div className="ma-modal-content max-w-3xl" onClick={(e) => e.stopPropagation()}>
+                        <div className="ma-modal-header">
                             <div>
-                                <h2 style={{ color: "#1e293b", margin: "0 0 8px 0", fontSize: "16px", fontWeight: "600" }}>Request Details</h2>
-                                <p style={{ color: "#64748b", margin: 0, fontSize: "14px" }}>{selectedRequest.request_type && `Request - ${selectedRequest.request_type}`}</p>
+                                <h2 className="ma-panel-title">Request Details</h2>
+                                <p className="ma-panel-copy">{selectedRequest.request_type && `Request - ${selectedRequest.request_type}`}</p>
                             </div>
-                            <button className="ma-modal-close-btn" onClick={() => setSelectedRequest(null)} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#64748b", padding: 0 }}>&times;</button>
+                            <button className="ma-modal-close-btn" onClick={() => setSelectedRequest(null)}>&times;</button>
                         </div>
 
-                        <div className="ma-preview-body" style={{ padding: "20px" }}>
+                        <div className="ma-modal-body">
                             {/* Top Section - Two Columns */}
-                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "30px", marginBottom: "30px" }}>
-                                {/* Left Column */}
-                                <div>
-                                    <div style={{ marginBottom: "20px" }}>
-                                        <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Requester</p>
-                                        <p style={{ color: "#1e293b", margin: 0, fontSize: "16px", fontWeight: "600" }}>{selectedRequest.requester_name || "N/A"}</p>
-                                    </div>
-
-                                    {selectedRequest.requester_barangay_display && (
-                                        <div style={{ marginBottom: "20px" }}>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Barangay / Location</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{selectedRequest.requester_barangay_display}</p>
-                                        </div>
-                                    )}
-
-                                    {selectedRequest.submitted_at && (
-                                        <div>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Submitted</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{new Date(selectedRequest.submitted_at).toLocaleString()}</p>
-                                        </div>
-                                    )}
+                            <div className="ma-info-grid">
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">Requester</p>
+                                    <p className="ma-info-card__value">{selectedRequest.requester_name || "N/A"}</p>
                                 </div>
 
-                                {/* Right Column */}
-                                <div>
-                                    <div style={{ marginBottom: "20px" }}>
-                                        <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Status</p>
-                                        <span style={{
-                                            display: "inline-block",
-                                            padding: "6px 12px",
-                                            borderRadius: "4px",
-                                            fontSize: "13px",
-                                            fontWeight: "600",
-                                            background: selectedRequest.status_display === "Completed" || selectedRequest.status_display === "Approved" ? "#dcfce7" : selectedRequest.status_display === "Pending" ? "#fef3c7" : "#fee2e2",
-                                            color: selectedRequest.status_display === "Completed" || selectedRequest.status_display === "Approved" ? "#15803d" : selectedRequest.status_display === "Pending" ? "#b45309" : "#991b1b",
-                                        }}>
-                                            {selectedRequest.status_display || "unknown"}
-                                        </span>
+                                {selectedRequest.requester_barangay_display && (
+                                    <div className="ma-info-card">
+                                        <p className="ma-info-card__label">Barangay / Location</p>
+                                        <p className="ma-info-card__value">{selectedRequest.requester_barangay_display}</p>
                                     </div>
+                                )}
 
-                                    {selectedRequest.request_type && (
-                                        <div style={{ marginBottom: "20px" }}>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Type</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{selectedRequest.request_type}</p>
-                                        </div>
-                                    )}
+                                {selectedRequest.submitted_at && (
+                                    <div className="ma-info-card">
+                                        <p className="ma-info-card__label">Submitted</p>
+                                        <p className="ma-info-card__value">{new Date(selectedRequest.submitted_at).toLocaleString()}</p>
+                                    </div>
+                                )}
 
-                                    {selectedRequest.updated_at && (
-                                        <div>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>Last Updated</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "14px" }}>{new Date(selectedRequest.updated_at).toLocaleString()}</p>
-                                        </div>
-                                    )}
+                                <div className="ma-info-card">
+                                    <p className="ma-info-card__label">Status</p>
+                                    <span className={`ma-status-badge ${selectedRequest.status_display === "Completed" || selectedRequest.status_display === "Approved" ? "ma-status-badge--success" : selectedRequest.status_display === "Pending" ? "ma-status-badge--warning" : "ma-status-badge--danger"}`}>
+                                        {selectedRequest.status_display || "unknown"}
+                                    </span>
                                 </div>
+
+                                {selectedRequest.request_type && (
+                                    <div className="ma-info-card">
+                                        <p className="ma-info-card__label">Type</p>
+                                        <p className="ma-info-card__value">{selectedRequest.request_type}</p>
+                                    </div>
+                                )}
+
+                                {selectedRequest.updated_at && (
+                                    <div className="ma-info-card">
+                                        <p className="ma-info-card__label">Last Updated</p>
+                                        <p className="ma-info-card__value">{new Date(selectedRequest.updated_at).toLocaleString()}</p>
+                                    </div>
+                                )}
                             </div>
 
-                            {/* Details Section */}
-                            {(selectedRequest.details || selectedRequest.requester_email) && (
-                                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "20px" }}>
-                                    <h3 style={{ color: "#1e293b", margin: "0 0 15px 0", fontSize: "14px", fontWeight: "600" }}>Details</h3>
+                            {(selectedRequest.details || selectedRequest.requester_email || selectedRequest.result_link) && (
+                                <div className="ma-section-divider">
+                                    <h3 className="ma-info-card__label">Details</h3>
 
                                     {selectedRequest.details && (
-                                        <div style={{ marginBottom: "12px" }}>
-                                            <p style={{ color: "#1e293b", margin: "0 0 8px 0", fontSize: "12px", fontWeight: "600", color: "#64748b" }}>Request Details:</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "13px", lineHeight: "1.5", whiteSpace: "pre-wrap" }}>{selectedRequest.details}</p>
+                                        <div className="ma-content-box">
+                                            <p className="ma-info-card__label">Request Details:</p>
+                                            <p className="ma-content-box">{selectedRequest.details}</p>
                                         </div>
                                     )}
 
                                     {selectedRequest.requester_email && (
-                                        <div style={{ marginTop: "15px" }}>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>📧 Email</p>
-                                            <p style={{ color: "#1e293b", margin: 0, fontSize: "13px", wordBreak: "break-all" }}>{selectedRequest.requester_email}</p>
+                                        <div className="ma-content-box">
+                                            <p className="ma-info-card__label">Email</p>
+                                            <p className="ma-content-box__value">{selectedRequest.requester_email}</p>
                                         </div>
                                     )}
 
                                     {selectedRequest.result_link && (
-                                        <div style={{ marginTop: "15px" }}>
-                                            <p style={{ color: "#64748b", margin: "0 0 4px 0", fontSize: "12px", fontWeight: "600" }}>📎 Result Link</p>
-                                            <a href={selectedRequest.result_link} target="_blank" rel="noopener noreferrer" style={{ color: "#2563eb", textDecoration: "none", wordBreak: "break-all" }}>
+                                        <div className="ma-content-box">
+                                            <p className="ma-info-card__label">Result Link</p>
+                                            <a href={selectedRequest.result_link} target="_blank" rel="noopener noreferrer" className="ma-preview-download">
                                                 {selectedRequest.result_link}
                                             </a>
                                         </div>
@@ -1276,67 +1116,57 @@ export default function MediaArchive({ onNavigate, onLogout }) {
                                 </div>
                             )}
 
-                            {/* Attached Media/Files Section */}
-                            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "20px", marginTop: "20px" }}>
-                                <h3 style={{ color: "#1e293b", margin: "0 0 15px 0", fontSize: "14px", fontWeight: "600" }}>📎 Attached Files ({(selectedRequest.attachments || []).length})</h3>
+                            <div className="ma-section-divider">
+                                <h3 className="ma-info-card__label">Attached Files ({(selectedRequest.attachments || []).length})</h3>
 
                                 {(selectedRequest.attachments || []).length === 0 ? (
-                                    <div style={{ padding: "20px", textAlign: "center", background: "#f1f5f9", borderRadius: "6px", color: "#64748b" }}>
-                                        No attachments submitted with this request
-                                    </div>
+                                    <div className="ma-empty-state">No attachments submitted with this request</div>
                                 ) : (
-                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "12px" }}>
+                                    <div className="ma-attachment-grid">
                                         {selectedRequest.attachments.map((attachment) => {
                                             const fileName = (attachment.file_name || '').toLowerCase();
                                             const isImage = fileName.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/);
                                             const isVideo = fileName.match(/\.(mp4|avi|mov|mkv|webm|flv|wmv)$/);
 
                                             return (
-                                                <div
-                                                    key={attachment.attachment_id}
-                                                    style={{
-                                                        border: "1px solid #cbd5e1",
-                                                        borderRadius: "6px",
-                                                        overflow: "hidden",
-                                                        background: "#f8fafc",
-                                                        cursor: "pointer",
-                                                        transition: "all 0.2s",
-                                                    }}
-                                                    onMouseEnter={(e) => {
-                                                        e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)";
-                                                        e.currentTarget.style.transform = "translateY(-2px)";
-                                                    }}
-                                                    onMouseLeave={(e) => {
-                                                        e.currentTarget.style.boxShadow = "none";
-                                                        e.currentTarget.style.transform = "translateY(0)";
-                                                    }}
-                                                >
-                                                    {/* Thumbnail */}
-                                                    <div style={{ height: "100px", background: "#f1f5f9", position: "relative", overflow: "hidden" }}>
+                                                <div key={attachment.attachment_id} className="ma-attachment-card">
+                                                    <div className="ma-attachment-card__thumb">
                                                         {isImage ? (
-                                                            <img src={attachment.file_url} alt={attachment.file_name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                                            <img src={attachment.file_url} alt={attachment.file_name} />
                                                         ) : isVideo ? (
-                                                            <video src={attachment.file_url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                                            <video src={attachment.file_url} />
                                                         ) : (
-                                                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: "#64748b" }}>
-                                                                <TypeIcon type="document" />
-                                                            </div>
+                                                            <TypeIcon type="document" />
                                                         )}
                                                     </div>
-                                                    {/* Info */}
-                                                    <div style={{ padding: "8px", borderTop: "1px solid #e2e8f0" }}>
-                                                        <p style={{ color: "#1e293b", margin: 0, fontSize: "11px", fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={attachment.file_name}>
-                                                            {attachment.file_name}
-                                                        </p>
-                                                        <p style={{ color: "#64748b", margin: "2px 0 0 0", fontSize: "10px" }}>
-                                                            {new Date(attachment.uploaded_at).toLocaleDateString()}
-                                                        </p>
+                                                    <div className="ma-attachment-card__meta">
+                                                        <p className="ma-attachment-card__title" title={attachment.file_name}>{attachment.file_name}</p>
+                                                        <p className="ma-attachment-card__date">{new Date(attachment.uploaded_at).toLocaleDateString()}</p>
+                                                        <a
+                                                            href={attachment.file_url}
+                                                            download
+                                                            className="ma-attachment-card__link"
+                                                        >
+                                                            Download
+                                                        </a>
                                                     </div>
                                                 </div>
                                             );
                                         })}
                                     </div>
                                 )}
+                            </div>
+
+                            <div className="ma-dialog-actions">
+                                <button className="ma-btn ma-btn-cancel" onClick={() => setSelectedRequest(null)}>
+                                    Close
+                                </button>
+                                <button
+                                    className="ma-btn ma-panel-btn--danger"
+                                    onClick={() => handleDeleteRequest(selectedRequest.id || selectedRequest.request_id)}
+                                >
+                                    Delete Request
+                                </button>
                             </div>
                         </div>
                     </div>

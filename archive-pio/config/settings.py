@@ -1,6 +1,7 @@
 from pathlib import Path
 from decouple import config
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -95,7 +96,7 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAuthenticated',
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ),
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
@@ -139,3 +140,11 @@ EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or config('DEFAULT_FROM_EMAIL', default='noreply@example.com')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# Ensure SMTP credentials are provided in development; fail fast if missing
+if DEBUG and not EMAIL_HOST_USER:
+    raise ImproperlyConfigured(
+        'EMAIL_HOST_USER is not set. To send emails via SMTP set EMAIL_HOST_USER and '
+        'EMAIL_HOST_PASSWORD in your .env. If you prefer console output for emails, '
+        'set DEBUG=False or explicitly configure EMAIL_BACKEND to the console backend.'
+    )

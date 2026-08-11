@@ -70,6 +70,7 @@ class ApprovalSerializer(serializers.ModelSerializer):
 
 class AttachmentSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
+    requester_name = serializers.SerializerMethodField()
     
     class Meta:
         model = Attachment
@@ -83,6 +84,16 @@ class AttachmentSerializer(serializers.ModelSerializer):
                 return request.build_absolute_uri(obj.file_path.url)
             # Fallback if no request context
             return f"/media/{obj.file_path.name}"
+        return None
+
+    def get_requester_name(self, obj):
+        if obj.request and obj.request.requester:
+            requester = obj.request.requester
+            if requester.contact_person:
+                return requester.contact_person
+            if requester.agency_name:
+                return requester.agency_name
+            return requester.email
         return None
 
 

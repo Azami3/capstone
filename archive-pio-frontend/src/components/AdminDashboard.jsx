@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { Download, Home, ClipboardList, BarChart3, FileText, Image as ImageIcon, ClipboardCheck, MessageCircle } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet.heat';
 import 'leaflet/dist/leaflet.css';
@@ -279,6 +280,7 @@ function HeatmapLayer({ points }) {
 }
 
 function MiniLineChart({ data, color = '#2563eb' }) {
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const values = data.length ? data.map((item) => item.total) : [0];
     const maxValue = Math.max(...values, 1);
     const width = 600;
@@ -289,18 +291,50 @@ function MiniLineChart({ data, color = '#2563eb' }) {
         return { ...item, x, y };
     });
     const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+    const areaPath = `${path} L ${points[points.length - 1].x} 198 L 54 198 Z`;
 
     return (
         <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto' }}>
-            <rect x="0" y="0" width={width} height={height} rx="18" fill="#f8fbff" />
-            <path d="M54 28 L54 198 L566 198" fill="none" stroke="#d8e2ef" strokeWidth="1" />
-            {path && <path d={path} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />}
-            {points.map((point) => (
-                <g key={point.month}>
-                    <circle cx={point.x} cy={point.y} r="5" fill={color} />
-                    <text x={point.x} y="218" textAnchor="middle" fontSize="11" fill="#64748b">{point.month.slice(5)}</text>
-                </g>
+            <defs>
+                <linearGradient id={`gradient-${color}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor={color} stopOpacity="0.15" />
+                    <stop offset="100%" stopColor={color} stopOpacity="0" />
+                </linearGradient>
+                <filter id="chartShadow">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" />
+                </filter>
+            </defs>
+            <rect x="0" y="0" width={width} height={height} rx="18" fill="#f8fbff" stroke="#e5eef5" strokeWidth="1" />
+
+            {/* Grid lines */}
+            {[0.25, 0.5, 0.75].map((ratio) => (
+                <line key={`grid-${ratio}`} x1="54" y1={198 - (170 * ratio)} x2="566" y2={198 - (170 * ratio)} stroke="#e8f0f8" strokeWidth="1" strokeDasharray="2,2" />
             ))}
+
+            {/* Y-axis */}
+            <line x1="54" y1="28" x2="54" y2="198" stroke="#cbd5e1" strokeWidth="1.5" />
+            {/* X-axis */}
+            <line x1="54" y1="198" x2="566" y2="198" stroke="#cbd5e1" strokeWidth="1.5" />
+
+            {/* Area fill under line */}
+            {path && <path d={areaPath} fill={`url(#gradient-${color})`} />}
+
+            {/* Line with shadow */}
+            {path && <path d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.2" filter="url(#chartShadow)" />}
+            {path && <path d={path} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+
+            {/* Data points and labels */}
+            {points.map((point) => {
+                const monthNum = parseInt(point.month.slice(5), 10) - 1;
+                const monthName = monthNames[monthNum] || 'Jan';
+                return (
+                    <g key={point.month}>
+                        <circle cx={point.x} cy={point.y} r="6" fill="#fff" stroke={color} strokeWidth="2.5" />
+                        <text x={point.x} y="220" textAnchor="middle" fontSize="12" fontWeight="500" fill="#334155">{monthName}</text>
+                        <text x={point.x} y={point.y - 12} textAnchor="middle" fontSize="11" fontWeight="600" fill={color} opacity="0.9">{point.total}</text>
+                    </g>
+                );
+            })}
         </svg>
     );
 }
@@ -357,6 +391,7 @@ export default function AdminDashboard() {
     const [logs, setLogs] = useState([]);
     const [attachments, setAttachments] = useState([]);
     const [statusOptions, setStatusOptions] = useState({});
+    const [manageStatusFilter, setManageStatusFilter] = useState('all');
     const [detailId, setDetailId] = useState(null);
     const [statistics, setStatistics] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
     const [monthlyOverview, setMonthlyOverview] = useState([]);
@@ -366,6 +401,11 @@ export default function AdminDashboard() {
     const [reportMessage, setReportMessage] = useState('');
     const [approvalModal, setApprovalModal] = useState({ show: false, requestId: null, type: null });
     const [approvalRemarks, setApprovalRemarks] = useState('');
+    const [unreadNotifications, setUnreadNotifications] = useState(0);
+    const [latestNotification, setLatestNotification] = useState(null);
+    const [showNotificationPopup, setShowNotificationPopup] = useState(false);
+    const [notificationPopupDismissed, setNotificationPopupDismissed] = useState(false);
+    const [lastNotificationId, setLastNotificationId] = useState(null);
     const [reportType, setReportType] = useState('weekly');
     const [reportStartDate, setReportStartDate] = useState(() => {
         const d = new Date();
@@ -382,6 +422,31 @@ export default function AdminDashboard() {
     const [uploadRequestId, setUploadRequestId] = useState('');
     const [uploadStatus, setUploadStatus] = useState('');
     const [uploading, setUploading] = useState(false);
+    const [accidentReportForm, setAccidentReportForm] = useState({
+        accident_type: ACCIDENT_TYPES[0],
+        barangay: '',
+        severity: 'minor',
+        injured_count: 0,
+        fatality_count: 0,
+        date_reported: new Date().toISOString().slice(0, 10),
+        description: '',
+    });
+    const [accidentUploadStatus, setAccidentUploadStatus] = useState('');
+    const [accidentUploading, setAccidentUploading] = useState(false);
+    const [disasterReportForm, setDisasterReportForm] = useState({
+        disaster_type: DISASTER_TYPES[0],
+        barangay: '',
+        severity: 'low',
+        affected_families: 0,
+        evacuated_persons: 0,
+        active_advisory: false,
+        date_reported: new Date().toISOString().slice(0, 10),
+        description: '',
+    });
+    const [disasterUploadStatus, setDisasterUploadStatus] = useState('');
+    const [disasterUploading, setDisasterUploading] = useState(false);
+    const [logSearch, setLogSearch] = useState('');
+    const [logFilter, setLogFilter] = useState('all');
     const [analyticsTab, setAnalyticsTab] = useState('requests');
     const [generatedAdvisory, setGeneratedAdvisory] = useState('');
     const [weatherForecast, setWeatherForecast] = useState(null);
@@ -410,6 +475,227 @@ export default function AdminDashboard() {
             .catch(() => setWeatherForecast({ unavailable: true }));
     }, [analyticsTab, weatherForecast]);
 
+    useEffect(() => {
+        if (!showNotificationPopup || notificationPopupDismissed) return undefined;
+
+        const timer = setTimeout(() => {
+            setShowNotificationPopup(false);
+            setNotificationPopupDismissed(true);
+        }, 8000);
+
+        return () => clearTimeout(timer);
+    }, [showNotificationPopup, notificationPopupDismissed]);
+
+    // ─── Styles ───────────────────────────────────────────────────────────────
+    const buttonStyle = {
+        padding: '0.9rem 1.2rem',
+        cursor: 'pointer',
+        borderRadius: '12px',
+        border: '1px solid #0f172a',
+        backgroundColor: '#0f172a',
+        color: '#f8fafc',
+        fontWeight: '700',
+        letterSpacing: '0.01em',
+        transition: 'background 0.2s ease, transform 0.2s ease',
+    };
+
+    const formFieldStyle = {
+        width: '100%',
+        maxWidth: '420px',
+        padding: '0.85rem 1rem',
+        borderRadius: '12px',
+        border: '1px solid #d1d5db',
+        background: '#fff',
+        boxSizing: 'border-box',
+    };
+
+    const formFieldMedium = {
+        ...formFieldStyle,
+        maxWidth: '320px',
+    };
+
+    const formFieldDate = {
+        ...formFieldStyle,
+        maxWidth: '260px',
+    };
+
+    const formFieldSmall = {
+        ...formFieldStyle,
+        maxWidth: '160px',
+        padding: '0.65rem 0.9rem',
+    };
+
+    const cardStyle = {
+        textAlign: 'left',
+        padding: '1.3rem',
+        borderRadius: '16px',
+        border: '1px solid #e0e0e0',
+        backgroundColor: '#fff',
+        cursor: 'pointer',
+        minHeight: '150px',
+        transition: 'border-color 0.2s ease, background 0.2s ease',
+    };
+
+    const sidebarStyle = {
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        background: '#0b1020',
+        color: '#f8fafc',
+        borderRadius: '0',
+        padding: '1.25rem',
+        position: 'sticky',
+        top: '0',
+        alignSelf: 'flex-start',
+        boxShadow: 'none',
+        border: 'none',
+        maxHeight: '100vh',
+        overflowY: 'auto',
+    };
+
+    const sidebarBrandStyle = {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.85rem',
+        marginBottom: '1.5rem',
+    };
+
+    const sidebarSectionHeaderStyle = {
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '0.9rem',
+    };
+
+    const sidebarNavPanelStyle = {
+        display: 'grid',
+        gap: '0.5rem',
+        background: 'transparent',
+        borderRadius: '0',
+        border: 'none',
+        padding: '0',
+    };
+
+    const logoMarkStyle = {
+        width: '44px',
+        height: '44px',
+        borderRadius: '8px',
+        background: '#fbbf24',
+        display: 'grid',
+        placeItems: 'center',
+        fontSize: '1rem',
+        fontWeight: '800',
+        color: '#111827',
+        boxShadow: 'none',
+    };
+
+    const logoTitleStyle = {
+        fontSize: '0.95rem',
+        fontWeight: '700',
+        letterSpacing: '0.05em',
+        textTransform: 'uppercase',
+    };
+
+    const logoSubtitleStyle = {
+        fontSize: '0.75rem',
+        color: '#94a3b8',
+        marginTop: '0.1rem',
+    };
+
+    const sidebarNavStyle = {
+        display: 'grid',
+        gap: '0.75rem',
+    };
+
+    const sidebarNavItemStyle = {
+        width: '100%',
+        textAlign: 'left',
+        padding: '0.75rem 1rem',
+        borderRadius: '8px',
+        border: 'none',
+        background: 'transparent',
+        color: '#cbd5e1',
+        cursor: 'pointer',
+        fontSize: '0.9rem',
+        fontWeight: '500',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.75rem',
+        transition: 'background 0.2s ease, color 0.2s ease',
+    };
+
+    const sidebarNavItemActiveStyle = {
+        background: '#1e3a8a',
+        borderColor: 'transparent',
+        color: '#ffffff',
+        boxShadow: 'none',
+        transform: 'none',
+    };
+
+    const sidebarLogoutButtonStyle = {
+        width: '100%',
+        padding: '0.75rem 1rem',
+        borderRadius: '8px',
+        border: 'none',
+        background: 'transparent',
+        color: '#cbd5e1',
+        cursor: 'pointer',
+        fontSize: '0.9rem',
+        fontWeight: '500',
+        marginTop: 'auto',
+        transition: 'background 0.2s ease, color 0.2s ease',
+        boxShadow: 'none',
+    };
+
+    const statCardStyle = {
+        background: '#f8fbff',
+        borderRadius: '14px',
+        padding: '1.2rem 1.5rem',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        border: '1px solid #e8eff9',
+        minHeight: '100px',
+    };
+
+    const panelStyle = {
+        backgroundColor: '#ffffff',
+        borderRadius: '18px',
+        padding: '1.6rem',
+        border: '1px solid #e5efff',
+        boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)',
+    };
+
+    const thStyle = {
+        padding: '0.9rem',
+        textAlign: 'left',
+        color: '#333',
+        fontWeight: '600',
+    };
+
+    const tdStyle = {
+        padding: '0.9rem',
+        verticalAlign: 'top',
+        color: '#444',
+    };
+
+    const actionButtonStyle = {
+        padding: '0.45rem 0.8rem',
+        border: 'none',
+        borderRadius: '8px',
+        background: '#0563c1',
+        color: '#fff',
+        cursor: 'pointer',
+        marginRight: '0.5rem',
+    };
+
+    const logItemStyle = {
+        border: '1px solid #e6ecf7',
+        borderRadius: '12px',
+        padding: '1rem',
+        backgroundColor: '#fff',
+    };
+
     const handleLogout = () => {
         localStorage.removeItem('adminAccessToken');
         localStorage.removeItem('adminRefreshToken');
@@ -421,7 +707,7 @@ export default function AdminDashboard() {
         setLoading(true);
         setError('');
         try {
-            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes, accidentRes, disasterRes, advisoryRes] = await Promise.all([
+            const [requestRes, pendingRes, approvedRes, rejectedRes, statusRes, analyticsRes, monthlyRes, dashboardRes, logsRes, attachmentRes, accidentRes, disasterRes, advisoryRes, notificationRes, notificationCountRes] = await Promise.all([
                 api.get('/requests/?page_size=10&ordering=-submitted_at'),
                 api.get('/requests/?page_size=1&status=pending'),
                 api.get('/requests/?page_size=1&status=approved'),
@@ -435,6 +721,8 @@ export default function AdminDashboard() {
                 api.get('/analytics/accidents/'),
                 api.get('/analytics/disasters/'),
                 api.get('/analytics/disasters/predictive-advisory/'),
+                api.get('/notifications/?page_size=1&ordering=-created_at'),
+                api.get('/notifications/unread_count/'),
             ]);
 
             setRequests(requestRes.data.results);
@@ -465,7 +753,22 @@ export default function AdminDashboard() {
             setAccidentAnalytics(accidentRes.data);
             setDisasterAnalytics(disasterRes.data);
             setPredictiveAdvisory(advisoryRes.data);
+
+            const fetchedNotifications = Array.isArray(notificationRes.data)
+                ? notificationRes.data
+                : notificationRes.data?.results || [];
+            const latest = fetchedNotifications[0] || null;
+            setLatestNotification(latest);
+            const unreadCount = notificationCountRes.data?.unread_count || 0;
+            setUnreadNotifications(unreadCount);
+
+            if (latest && latest.notification_id !== lastNotificationId) {
+                setShowNotificationPopup(unreadCount > 0);
+                setNotificationPopupDismissed(false);
+                setLastNotificationId(latest.notification_id);
+            }
         } catch (err) {
+            console.error('Dashboard data load error:', err);
             if (err.response?.status === 401) {
                 handleLogout();
                 return;
@@ -492,14 +795,22 @@ export default function AdminDashboard() {
     const handleSubmitApproval = async () => {
         const { requestId, type } = approvalModal;
         try {
-            await api.post('/approvals/', {
+            const payload = {
                 request: requestId,
                 approval_status: type === 'approve' ? 'approved' : 'rejected',
-                remarks: approvalRemarks || '',
-            });
+            };
+
+            if (type === 'reject') {
+                payload.remarks = approvalRemarks || '';
+            }
+
+            await api.post('/approvals/', payload);
+            await api.patch('/notifications/mark_all_read/');
             setReportMessage(`Request ${type === 'approve' ? 'approved' : 'rejected'} successfully!`);
             setApprovalModal({ show: false, requestId: null, type: null });
             setApprovalRemarks('');
+            setShowNotificationPopup(false);
+            setNotificationPopupDismissed(true);
             fetchDashboardData();
         } catch (err) {
             const errMsg = err.response?.data?.detail || err.response?.data || err.message;
@@ -537,126 +848,290 @@ export default function AdminDashboard() {
         {
             key: 'overview',
             title: 'Overview',
+            icon: Home,
             description: 'See high-level dashboard metrics and trends.',
         },
         {
             key: 'manage',
             title: 'Manage Requests',
+            icon: ClipboardList,
             description: 'Review and update incoming requests quickly.',
         },
         {
             key: 'analytics',
             title: 'Analytics',
+            icon: BarChart3,
             description: 'Track trends, request volume, and status breakdowns.',
         },
         {
             key: 'reports',
             title: 'Reports',
+            icon: FileText,
             description: 'Export request summaries and performance data.',
         },
         {
             key: 'mediaArchive',
             title: 'Media Archive',
+            icon: ImageIcon,
             description: 'Browse archived images, videos and documents.',
         },
         {
             key: 'logs',
             title: 'Audit Logs',
+            icon: ClipboardCheck,
             description: 'Review activity history for accountability.',
         },
         {
             key: 'announcements',
             title: 'Announcements',
+            icon: MessageCircle,
             description: 'Create and manage public announcements.',
         },
     ];
 
+    const getStatusColor = (status) => {
+        const lowerStatus = (status || '').toLowerCase();
+        if (lowerStatus === 'pending') return { bg: '#fef3c7', text: '#b45309', border: '#fbbf24' };
+        if (lowerStatus === 'approved') return { bg: '#dcfce7', text: '#166534', border: '#86efac' };
+        if (lowerStatus === 'rejected') return { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' };
+        return { bg: '#f3f4f6', text: '#374151', border: '#d1d5db' };
+    };
+
     const renderManageSection = () => {
         if (loading) {
-            return <p>Loading requests…</p>;
+            return (
+                <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+                    <p>Loading requests...</p>
+                </div>
+            );
         }
 
         if (!requests.length) {
-            return <p>No requests found yet.</p>;
+            return (
+                <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                    <p>No requests found yet.</p>
+                </div>
+            );
         }
 
-        return (
-            <div style={{ display: 'grid', gap: '1rem' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
-                        <tr style={{ background: '#f5f7fb' }}>
-                            <th style={thStyle}>ID</th>
-                            <th style={thStyle}>Requester</th>
-                            <th style={thStyle}>Type</th>
-                            <th style={thStyle}>Status</th>
-                            <th style={thStyle}>Submitted</th>
-                            <th style={thStyle}>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {requests.map((item) => (
-                            <tr key={item.request_id} style={{ borderBottom: '1px solid #e9ecef' }}>
-                                <td style={tdStyle}>{item.request_id}</td>
-                                <td style={tdStyle}>{item.requester_name || item.requester?.contact_person || item.requester?.agency_name || item.requester?.email || 'Unknown'}</td>
-                                <td
-                                    style={{ ...tdStyle, cursor: 'pointer', color: '#0563c1', textDecoration: 'underline' }}
-                                    onClick={() => setDetailId(item.request_id)}
-                                >
-                                    {item.request_type_display || item.request_type}
-                                </td>
-                                <td style={tdStyle}>
-                                    {((item.status_name || item.status?.status_name || 'pending').toLowerCase() === 'pending') ? 'Pending' : 'Completed'}
-                                </td>
-                                <td style={tdStyle}>{new Date(item.submitted_at).toLocaleString()}</td>
-                                <td style={tdStyle}>
-                                    {(() => {
-                                        const status = (item.status_name || item.status?.status_name || 'pending').toLowerCase();
-                                        const isCitizenComplaint = (item.request_type || '').toLowerCase() === 'citizen_complaint' || (item.request_type_display || '').toLowerCase().includes('complaint');
-                                        const isPending = status === 'pending';
-                                        const isApproved = status === 'approved';
-                                        const isRejected = status === 'rejected';
+        const filteredRequests = requests.filter((item) => {
+            const status = (item.status_name || item.status?.status_name || 'pending').toLowerCase();
+            return manageStatusFilter === 'all' || status === manageStatusFilter;
+        });
 
-                                        if (isPending) {
-                                            if (isCitizenComplaint) {
-                                                return (
-                                                    <button
-                                                        onClick={() => setDetailId(item.request_id)}
-                                                        style={actionButtonStyle}
-                                                    >
-                                                        View
-                                                    </button>
-                                                );
-                                            } else {
+        return (
+            <div style={{ display: 'grid', gap: '1.2rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>Filter requests:</span>
+                        <select
+                            value={manageStatusFilter}
+                            onChange={(e) => setManageStatusFilter(e.target.value)}
+                            style={{
+                                minWidth: '180px',
+                                padding: '0.7rem 0.9rem',
+                                borderRadius: '10px',
+                                border: '1px solid #cbd5e1',
+                                background: '#ffffff',
+                                color: '#0f172a',
+                                fontSize: '0.95rem',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <option value="all">All statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div style={{ fontSize: '0.9rem', color: '#64748b' }}>
+                        Showing {filteredRequests.length} of {requests.length} requests
+                    </div>
+                </div>
+                {filteredRequests.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                        <p>No requests match the selected filter.</p>
+                    </div>
+                ) : (
+                    filteredRequests.map((item) => {
+                        const status = (item.status_name || item.status?.status_name || 'pending').toLowerCase();
+                        const statusColors = getStatusColor(status);
+                        const isCitizenComplaint = (item.request_type || '').toLowerCase() === 'citizen_complaint' || (item.request_type_display || '').toLowerCase().includes('complaint');
+                        const isPending = status === 'pending';
+                        const isApproved = status === 'approved';
+                        const isRejected = status === 'rejected';
+
+                        return (
+                            <div
+                                key={item.request_id}
+                                style={{
+                                    background: '#ffffff',
+                                    borderRadius: '14px',
+                                    padding: '1.4rem',
+                                    border: '1px solid #e5efff',
+                                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.05)',
+                                    transition: 'all 0.3s ease',
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(15, 23, 42, 0.12)';
+                                    e.currentTarget.style.transform = 'translateY(-2px)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(15, 23, 42, 0.05)';
+                                    e.currentTarget.style.transform = 'translateY(0)';
+                                }}
+                            >
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'start' }}>
+                                    {/* Left side - Request info */}
+                                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                                        <div style={{ flex: 1 }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                                <span style={{ fontSize: '0.8rem', fontWeight: '600', color: '#64748b', background: '#f1f5f9', padding: '0.25rem 0.6rem', borderRadius: '6px' }}>
+                                                    #{item.request_id}
+                                                </span>
+                                                <span
+                                                    style={{
+                                                        fontSize: '0.75rem',
+                                                        fontWeight: '700',
+                                                        color: statusColors.text,
+                                                        background: statusColors.bg,
+                                                        padding: '0.35rem 0.8rem',
+                                                        borderRadius: '20px',
+                                                        border: `1px solid ${statusColors.border}`,
+                                                    }}
+                                                >
+                                                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                                                </span>
+                                            </div>
+                                            <p style={{ margin: '0.5rem 0 0.25rem', fontSize: '1rem', fontWeight: '600', color: '#1e293b' }}>
+                                                {item.request_type_display || item.request_type}
+                                            </p>
+                                            <p style={{ margin: '0.25rem 0', fontSize: '0.875rem', color: '#64748b' }}>
+                                                {item.requester_name || item.requester?.contact_person || item.requester?.agency_name || item.requester?.email || 'Unknown'}
+                                            </p>
+                                            <p style={{ margin: '0.5rem 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
+                                                {new Date(item.submitted_at).toLocaleString()}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Right side - Actions */}
+                                    <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                        {(() => {
+                                            if (isPending) {
                                                 return (
                                                     <>
                                                         <button
                                                             onClick={() => handleApproveRequest(item.request_id)}
-                                                            style={actionButtonStyle}
+                                                            style={{
+                                                                padding: '0.6rem 1.2rem',
+                                                                background: '#10b981',
+                                                                color: 'white',
+                                                                border: 'none',
+                                                                borderRadius: '8px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '0.875rem',
+                                                                fontWeight: '600',
+                                                                transition: 'all 0.2s ease',
+                                                            }}
+                                                            onMouseEnter={(e) => {
+                                                                e.target.style.background = '#059669';
+                                                                e.target.style.transform = 'scale(1.05)';
+                                                            }}
+                                                            onMouseLeave={(e) => {
+                                                                e.target.style.background = '#10b981';
+                                                                e.target.style.transform = 'scale(1)';
+                                                            }}
                                                         >
-                                                            Approve
+                                                            ✓ Approve
                                                         </button>
                                                         <button
                                                             onClick={() => handleRejectRequest(item.request_id)}
-                                                            style={{ ...actionButtonStyle, background: '#e54b4b' }}
+                                                            style={{
+                                                                padding: '0.6rem 1.2rem',
+                                                                background: '#e54b4b',
+                                                                color: 'white',
+                                                                border: 'none',
+                                                                borderRadius: '8px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '0.875rem',
+                                                                fontWeight: '600',
+                                                                transition: 'all 0.2s ease',
+                                                            }}
+                                                            onMouseEnter={(e) => {
+                                                                e.target.style.background = '#d93737';
+                                                                e.target.style.transform = 'scale(1.05)';
+                                                            }}
+                                                            onMouseLeave={(e) => {
+                                                                e.target.style.background = '#e54b4b';
+                                                                e.target.style.transform = 'scale(1)';
+                                                            }}
                                                         >
-                                                            Reject
+                                                            ✗ Reject
+                                                        </button>
+                                                        <button
+                                                            onClick={() => setDetailId(item.request_id)}
+                                                            style={{
+                                                                padding: '0.6rem 1.2rem',
+                                                                background: '#f1f5f9',
+                                                                color: '#0f172a',
+                                                                border: '1px solid #cbd5e1',
+                                                                borderRadius: '8px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '0.875rem',
+                                                                fontWeight: '600',
+                                                                transition: 'all 0.2s ease',
+                                                            }}
+                                                            onMouseEnter={(e) => {
+                                                                e.target.style.background = '#e2e8f0';
+                                                                e.target.style.border = '1px solid #94a3b8';
+                                                                e.target.style.transform = 'scale(1.02)';
+                                                            }}
+                                                            onMouseLeave={(e) => {
+                                                                e.target.style.background = '#f1f5f9';
+                                                                e.target.style.border = '1px solid #cbd5e1';
+                                                                e.target.style.transform = 'scale(1)';
+                                                            }}
+                                                        >
+                                                            ℹ️ Details
                                                         </button>
                                                     </>
                                                 );
                                             }
-                                        } else {
+
                                             return (
-                                                <span style={{ color: '#555', fontWeight: '600' }}>
-                                                    {isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Completed'}
-                                                </span>
+                                                <button
+                                                    onClick={() => setDetailId(item.request_id)}
+                                                    style={{
+                                                        padding: '0.6rem 1.2rem',
+                                                        background: '#f1f5f9',
+                                                        color: '#475569',
+                                                        border: '1px solid #cbd5e1',
+                                                        borderRadius: '8px',
+                                                        cursor: 'pointer',
+                                                        fontSize: '0.875rem',
+                                                        fontWeight: '600',
+                                                        transition: 'all 0.2s ease',
+                                                    }}
+                                                    onMouseEnter={(e) => {
+                                                        e.target.style.background = '#e2e8f0';
+                                                        e.target.style.border = '1px solid #94a3b8';
+                                                    }}
+                                                    onMouseLeave={(e) => {
+                                                        e.target.style.background = '#f1f5f9';
+                                                        e.target.style.border = '1px solid #cbd5e1';
+                                                    }}
+                                                >
+                                                    ℹ️ Details
+                                                </button>
                                             );
-                                        }
-                                    })()}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                                        })()}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
             </div>
         );
     };
@@ -717,7 +1192,7 @@ export default function AdminDashboard() {
 
     const renderAnalyticsSection = () => {
         if (loading) {
-            return <p>Loading analytics…</p>;
+            return <p>Loading analyticsΓÇª</p>;
         }
 
         const pieSegments = getStatusPieSegments();
@@ -726,6 +1201,12 @@ export default function AdminDashboard() {
             ...point,
             markerPosition: getMarkerCoordinate(point, index),
         }));
+        const requestHeatmapPoints = (markerData || [])
+            .filter((point) => point.markerPosition)
+            .map((point) => {
+                const isComplaint = (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint');
+                return [point.markerPosition[0], point.markerPosition[1], isComplaint ? 0.95 : 0.8];
+            });
         const emptyAnalytics = {
             cards: {},
             monthly: [],
@@ -778,7 +1259,7 @@ export default function AdminDashboard() {
                         center={GUMACA_CENTER}
                         zoom={12}
                         style={{ height: '100%', width: '100%' }}
-                        scrollWheelZoom={false}
+                        scrollWheelZoom={true}
                         maxBounds={GUMACA_BOUNDS}
                         maxBoundsViscosity={1}
                         minZoom={11}
@@ -787,7 +1268,6 @@ export default function AdminDashboard() {
                             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
-                        <GumacaBoundaryLayers />
                         <HeatmapLayer points={(heatmapPoints || []).map((point) => [point.lat, point.lng, point.intensity || 0.85])} />
                     </MapContainer>
                 </div>
@@ -905,262 +1385,452 @@ export default function AdminDashboard() {
             );
         };
 
+        const renderAccidentUploadForm = () => (
+            <div style={{ ...panelStyle, display: 'grid', gap: '1.25rem', padding: '1.8rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                    <div>
+                        <h3 style={{ margin: 0 }}>Upload Accident Report</h3>
+                        <p style={{ margin: '0.5rem 0 0 0', color: '#64748b' }}>Submit details for accident analytics and heatmap updates.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleAccidentUploadSubmit}
+                        disabled={accidentUploading}
+                        style={{ ...buttonStyle, minWidth: '160px', alignSelf: 'center' }}
+                    >
+                        {accidentUploading ? 'Saving...' : 'Save Accident Report'}
+                    </button>
+                </div>
+                <div style={{ display: 'grid', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', alignItems: 'start', justifyItems: 'start' }}>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Accident Type
+                        <select
+                            value={accidentReportForm.accident_type}
+                            onChange={(e) => handleAccidentFormChange('accident_type', e.target.value)}
+                            style={formFieldStyle}
+                        >
+                            {ACCIDENT_TYPES.map((type) => (
+                                <option key={type} value={type}>{type}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Barangay
+                        <input
+                            value={accidentReportForm.barangay}
+                            onChange={(e) => handleAccidentFormChange('barangay', e.target.value)}
+                            placeholder="Enter barangay code or name"
+                            style={formFieldStyle}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Severity
+                        <select
+                            value={accidentReportForm.severity}
+                            onChange={(e) => handleAccidentFormChange('severity', e.target.value)}
+                            style={formFieldMedium}
+                        >
+                            <option value="minor">Minor</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="severe">Severe</option>
+                        </select>
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Date Reported
+                        <input
+                            type="date"
+                            value={accidentReportForm.date_reported}
+                            onChange={(e) => handleAccidentFormChange('date_reported', e.target.value)}
+                            style={formFieldDate}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Injured Count
+                        <input
+                            type="number"
+                            min="0"
+                            value={accidentReportForm.injured_count}
+                            onChange={(e) => handleAccidentFormChange('injured_count', Number(e.target.value || 0))}
+                            style={formFieldSmall}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Fatality Count
+                        <input
+                            type="number"
+                            min="0"
+                            value={accidentReportForm.fatality_count}
+                            onChange={(e) => handleAccidentFormChange('fatality_count', Number(e.target.value || 0))}
+                            style={formFieldSmall}
+                        />
+                    </label>
+                </div>
+                <label style={{ display: 'grid', gap: '0.35rem' }}>
+                    Description
+                    <textarea
+                        rows="4"
+                        value={accidentReportForm.description}
+                        onChange={(e) => handleAccidentFormChange('description', e.target.value)}
+                        placeholder="Add any additional details about the accident"
+                        style={{ ...formFieldStyle, maxWidth: '840px', minHeight: '120px', resize: 'vertical', margin: '0 auto', display: 'block' }}
+                    />
+                </label>
+                <div style={{ color: accidentUploadStatus.toLowerCase().includes('failed') ? '#dc2626' : '#0f172a', minHeight: '1.4rem' }}>
+                    {accidentUploadStatus}
+                </div>
+            </div>
+        );
+
+        const renderDisasterUploadForm = () => (
+            <div style={{ ...panelStyle, display: 'grid', gap: '1.25rem', padding: '1.8rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                    <div>
+                        <h3 style={{ margin: 0 }}>Upload Disaster Report</h3>
+                        <p style={{ margin: '0.5rem 0 0 0', color: '#64748b' }}>Submit details for disaster analytics and heatmap updates.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleDisasterUploadSubmit}
+                        disabled={disasterUploading}
+                        style={{ ...buttonStyle, minWidth: '160px', alignSelf: 'center' }}
+                    >
+                        {disasterUploading ? 'Saving...' : 'Save Disaster Report'}
+                    </button>
+                </div>
+                <div style={{ display: 'grid', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', alignItems: 'start' }}>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Disaster Type
+                        <select
+                            value={disasterReportForm.disaster_type}
+                            onChange={(e) => handleDisasterFormChange('disaster_type', e.target.value)}
+                            style={formFieldStyle}
+                        >
+                            {DISASTER_TYPES.map((type) => (
+                                <option key={type} value={type}>{type}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Barangay
+                        <input
+                            value={disasterReportForm.barangay}
+                            onChange={(e) => handleDisasterFormChange('barangay', e.target.value)}
+                            placeholder="Enter barangay code or name"
+                            style={formFieldStyle}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Severity
+                        <select
+                            value={disasterReportForm.severity}
+                            onChange={(e) => handleDisasterFormChange('severity', e.target.value)}
+                            style={formFieldMedium}
+                        >
+                            <option value="low">Low</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="severe">Severe</option>
+                        </select>
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Date Reported
+                        <input
+                            type="date"
+                            value={disasterReportForm.date_reported}
+                            onChange={(e) => handleDisasterFormChange('date_reported', e.target.value)}
+                            style={formFieldDate}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Affected Families
+                        <input
+                            type="number"
+                            min="0"
+                            value={disasterReportForm.affected_families}
+                            onChange={(e) => handleDisasterFormChange('affected_families', Number(e.target.value || 0))}
+                            style={formFieldSmall}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Evacuated Persons
+                        <input
+                            type="number"
+                            min="0"
+                            value={disasterReportForm.evacuated_persons}
+                            onChange={(e) => handleDisasterFormChange('evacuated_persons', Number(e.target.value || 0))}
+                            style={formFieldSmall}
+                        />
+                    </label>
+                    <label style={{ display: 'grid', gap: '0.35rem' }}>
+                        Active Advisory
+                        <select
+                            value={disasterReportForm.active_advisory ? 'true' : 'false'}
+                            onChange={(e) => handleDisasterFormChange('active_advisory', e.target.value === 'true')}
+                            style={formFieldSmall}
+                        >
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </label>
+                </div>
+                <label style={{ display: 'grid', gap: '0.35rem' }}>
+                    Description
+                    <textarea
+                        rows="4"
+                        value={disasterReportForm.description}
+                        onChange={(e) => handleDisasterFormChange('description', e.target.value)}
+                        placeholder="Add any additional details about the disaster"
+                        style={{ ...formFieldStyle, maxWidth: '840px', minHeight: '120px', resize: 'vertical', margin: '0 auto', display: 'block' }}
+                    />
+                </label>
+                <div style={{ color: disasterUploadStatus.toLowerCase().includes('failed') ? '#dc2626' : '#0f172a', minHeight: '1.4rem' }}>
+                    {disasterUploadStatus}
+                </div>
+            </div>
+        );
+
         return (
             <>
                 {renderAnalyticsTabs()}
                 {analyticsTab === 'accidents' && renderIncidentAnalytics('accidents')}
+                {analyticsTab === 'accidents' && renderAccidentUploadForm()}
                 {analyticsTab === 'disasters' && renderIncidentAnalytics('disasters')}
+                {analyticsTab === 'disasters' && renderDisasterUploadForm()}
                 {analyticsTab === 'requests' && (
-            <div style={{ display: 'grid', gap: '1.5rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.total}</strong>
-                        <span>Total Requests</span>
-                    </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.pending}</strong>
-                        <span>Pending</span>
-                    </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.approved}</strong>
-                        <span>Approved</span>
-                    </div>
-                    <div style={statCardStyle}>
-                        <strong>{statistics.rejected}</strong>
-                        <span>Rejected</span>
-                    </div>
-                </div>
+                    <div style={{ display: 'grid', gap: '1.5rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+                            <div style={statCardStyle}>
+                                <strong>{statistics.total}</strong>
+                                <span>Total Requests</span>
+                            </div>
+                            <div style={statCardStyle}>
+                                <strong>{statistics.pending}</strong>
+                                <span>Pending</span>
+                            </div>
+                            <div style={statCardStyle}>
+                                <strong>{statistics.approved}</strong>
+                                <span>Approved</span>
+                            </div>
+                            <div style={statCardStyle}>
+                                <strong>{statistics.rejected}</strong>
+                                <span>Rejected</span>
+                            </div>
+                        </div>
 
-                <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '2.4fr 1fr', alignItems: 'stretch' }}>
-                    <div style={panelStyle}>
-                        <h3>Total Requests Received (Monthly)</h3>
-                        {monthlyOverview.length ? (
-                            <div style={{ overflowX: 'auto' }}>
-                                <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto' }}>
-                                    <rect x="0" y="0" width="600" height="280" rx="20" fill="#f8fbff" />
-                                    <path d="M60 44 L60 236" stroke="#cdd6dd" strokeWidth="1" />
-                                    <path d="M60 236 L580 236" stroke="#cdd6dd" strokeWidth="1" />
-                                    {monthlyOverview.map((item, index) => {
-                                        const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                        return (
-                                            <g key={item.month}>
-                                                <text x={x} y={252} textAnchor="middle" fontSize="10" fill="#55606c">{item.month.slice(5)}</text>
-                                            </g>
-                                        );
-                                    })}
-                                    {(() => {
-                                        const values = monthlyOverview.map((entry) => entry.count || 0);
-                                        const maxValue = Math.max(...values, 1);
-                                        return (
-                                            <g fill="none" stroke="#0b5cff" strokeWidth="3">
-                                                <path d={values.map((value, index) => {
+                        <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '2.4fr 1fr', alignItems: 'stretch' }}>
+                            <div style={panelStyle}>
+                                <h3>Total Requests Received (Monthly)</h3>
+                                {monthlyOverview.length ? (
+                                    <div style={{ overflowX: 'auto' }}>
+                                        <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto' }}>
+                                            <defs>
+                                                <linearGradient id="requestGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                                    <stop offset="0%" stopColor="#0b5cff" stopOpacity="0.15" />
+                                                    <stop offset="100%" stopColor="#0b5cff" stopOpacity="0" />
+                                                </linearGradient>
+                                                <filter id="requestShadow">
+                                                    <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" />
+                                                </filter>
+                                            </defs>
+                                            <rect x="0" y="0" width="600" height="280" rx="20" fill="#f8fbff" stroke="#e5eef5" strokeWidth="1" />
+
+                                            {/* Grid lines */}
+                                            {[0.25, 0.5, 0.75].map((ratio) => (
+                                                <line key={`grid-${ratio}`} x1="60" y1={236 - (180 * ratio)} x2="580" y2={236 - (180 * ratio)} stroke="#e8f0f8" strokeWidth="1" strokeDasharray="2,2" />
+                                            ))}
+
+                                            {/* Y-axis and X-axis */}
+                                            <line x1="60" y1="44" x2="60" y2="236" stroke="#cbd5e1" strokeWidth="1.5" />
+                                            <line x1="60" y1="236" x2="580" y2="236" stroke="#cbd5e1" strokeWidth="1.5" />
+
+                                            {/* Month labels */}
+                                            {monthlyOverview.map((item, index) => {
+                                                const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                                                const monthNum = parseInt(item.month.slice(5), 10) - 1;
+                                                const monthName = monthNames[monthNum] || 'Jan';
+                                                return (
+                                                    <text key={item.month} x={x} y={252} textAnchor="middle" fontSize="12" fontWeight="500" fill="#334155">{monthName}</text>
+                                                );
+                                            })}
+
+                                            {/* Area and line chart */}
+                                            {(() => {
+                                                const values = monthlyOverview.map((entry) => entry.count || 0);
+                                                const maxValue = Math.max(...values, 1);
+                                                const linePoints = values.map((value, index) => {
                                                     const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
                                                     const y = 236 - (180 * value) / maxValue;
                                                     return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
-                                                }).join(' ')} />
+                                                }).join(' ');
+                                                const areaPath = `${linePoints} L ${580} 236 L 60 236 Z`;
+
+                                                return (
+                                                    <>
+                                                        {/* Area fill */}
+                                                        <path d={areaPath} fill="url(#requestGradient)" />
+
+                                                        {/* Line with shadow */}
+                                                        <path d={linePoints} fill="none" stroke="#0b5cff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.2" filter="url(#requestShadow)" />
+                                                        <path d={linePoints} fill="none" stroke="#0b5cff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                                                    </>
+                                                );
+                                            })()}
+
+                                            {/* Data points */}
+                                            {monthlyOverview.map((entry, index) => {
+                                                const value = entry.count || 0;
+                                                const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                                const maxValue = Math.max(...monthlyOverview.map((item) => item.count || 0), 1);
+                                                const y = 236 - (180 * value) / maxValue;
+                                                return (
+                                                    <g key={`point-${entry.month}`}>
+                                                        <circle cx={x} cy={y} r="6" fill="#fff" stroke="#0b5cff" strokeWidth="2.5" />
+                                                        <text x={x} y={y - 12} textAnchor="middle" fontSize="11" fontWeight="600" fill="#0b5cff" opacity="0.9">{value}</text>
+                                                    </g>
+                                                );
+                                            })}
+
+                                            {/* Legend */}
+                                            <g transform="translate(80, 18)">
+                                                <rect x="0" y="0" width="14" height="14" rx="3" fill="#0b5cff" />
+                                                <text x="20" y="11" fontSize="11" fontWeight="500" fill="#1f2937">Total requests</text>
                                             </g>
-                                        );
-                                    })()}
-                                    {monthlyOverview.map((entry, index) => {
-                                        const value = entry.count || 0;
-                                        const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.count || 0), 1);
-                                        const y = 236 - (180 * value) / maxValue;
-                                        return <circle key={`point-${entry.month}`} cx={x} cy={y} r="4" fill="#0b5cff" />;
-                                    })}
-                                    <g>
-                                        <g transform="translate(80, 18)">
-                                            <rect x="0" y="0" width="14" height="14" rx="3" fill="#0b5cff" />
-                                            <text x="20" y="11" fontSize="11" fill="#1f2937">Total requests</text>
-                                        </g>
-                                    </g>
-                                </svg>
-                            </div>
-                        ) : (
-                            <p>No monthly overview data available yet.</p>
-                        )}
-                    </div>
-
-                    <div style={panelStyle}>
-                        <h3>Media Gallery</h3>
-                        {attachments.length ? (
-                            <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-                                {attachments.map((item) => (
-                                    <a
-                                        key={item.attachment_id}
-                                        href={buildMediaUrl(item.file_path)}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        style={{
-                                            display: 'block',
-                                            textDecoration: 'none',
-                                            color: 'inherit',
-                                            borderRadius: '16px',
-                                            overflow: 'hidden',
-                                            border: '1px solid #dfe7f0',
-                                            background: '#fff',
-                                            boxShadow: '0 10px 20px rgba(15, 23, 42, 0.06)',
-                                        }}
-                                    >
-                                        <div style={{ width: '100%', minHeight: '180px', background: '#f7faff', display: 'grid', placeItems: 'center' }}>
-                                            {isImageUrl(buildMediaUrl(item.file_path)) ? (
-                                                <img
-                                                    src={buildMediaUrl(item.file_path)}
-                                                    alt={item.file_name}
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                />
-                                            ) : (
-                                                <div style={{ textAlign: 'center', padding: '2rem', color: '#334155' }}>
-                                                    <div style={{ fontSize: '1.5rem', fontWeight: '700' }}>FILE</div>
-                                                    <div style={{ marginTop: '0.5rem', fontSize: '0.95rem' }}>Open to preview</div>
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div style={{ padding: '1rem' }}>
-                                            <div style={{ fontWeight: '700', marginBottom: '0.4rem' }}>{item.file_name}</div>
-                                            <div style={{ color: '#64748b', fontSize: '0.9rem' }}>Request #{item.request}</div>
-                                        </div>
-                                    </a>
-                                ))}
-                            </div>
-                        ) : (
-                            <p>No media attachments have been added yet.</p>
-                        )}
-                    </div>
-
-                    <div style={panelStyle}>
-                        <h3>Requests by Status</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(220px, 1fr)', gap: '1rem', alignItems: 'center' }}>
-                            <div style={{ width: '100%', maxWidth: '260px', margin: '0 auto' }}>
-                                {statusTotal ? (
-                                    <svg viewBox="0 0 200 200" style={{ width: '100%', height: 'auto' }}>
-                                        {pieSegments.map((segment) => (
-                                            <path key={segment.key} d={segment.path} fill={segment.color} />
-                                        ))}
-                                        <circle cx="100" cy="100" r="40" fill="#fff" />
-                                        <text x="100" y="100" textAnchor="middle" dominantBaseline="middle" fill="#333" fontSize="18" fontWeight="700">
-                                            {Math.round((statusTotal / Math.max(statistics.total, 1)) * 100)}%
-                                        </text>
-                                    </svg>
-                                ) : (
-                                    <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#777', border: '1px dashed #ccd6dd', borderRadius: '16px' }}>
-                                        No status data yet
+                                        </svg>
                                     </div>
+                                ) : (
+                                    <p>No monthly overview data available yet.</p>
                                 )}
                             </div>
-                            <div>
-                                <div style={{ display: 'grid', gap: '0.8rem' }}>
-                                    {['approved', 'pending', 'rejected'].map((key) => {
-                                        const label = key.charAt(0).toUpperCase() + key.slice(1);
-                                        const value = statistics[key];
-                                        const percentage = statistics.total ? Math.round((value / statistics.total) * 100) : 0;
-                                        const colors = {
-                                            approved: '#28a745',
-                                            pending: '#f0ad4e',
-                                            rejected: '#dc3545',
-                                        };
-                                        return (
-                                            <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.75rem', background: '#fff', borderRadius: '12px', border: '1px solid #eef2f6' }}>
-                                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                    <span style={{ width: '14px', height: '14px', background: colors[key], borderRadius: '3px', display: 'inline-block' }} />
-                                                    <strong>{label}</strong>
-                                                </span>
-                                                <span style={{ color: '#444' }}>{value} ({percentage}%)</span>
+
+                            <div style={panelStyle}>
+                                <h3>Requests by Status</h3>
+                                <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(220px, 1fr)', gap: '1rem', alignItems: 'center' }}>
+                                    <div style={{ width: '100%', maxWidth: '260px', margin: '0 auto' }}>
+                                        {statusTotal ? (
+                                            <svg viewBox="0 0 200 200" style={{ width: '100%', height: 'auto' }}>
+                                                <defs>
+                                                    <filter id="pieShadow">
+                                                        <feGaussianBlur in="SourceGraphic" stdDeviation="1" />
+                                                    </filter>
+                                                </defs>
+                                                {/* Background circle for contrast */}
+                                                <circle cx="100" cy="100" r="85" fill="none" stroke="#e5eef5" strokeWidth="1.5" opacity="0.5" />
+
+                                                {/* Pie segments with enhanced styling */}
+                                                {pieSegments.map((segment) => (
+                                                    <g key={segment.key}>
+                                                        {/* Shadow effect */}
+                                                        <path d={segment.path} fill={segment.color} opacity="0.1" filter="url(#pieShadow)" />
+                                                        {/* Main segment */}
+                                                        <path d={segment.path} fill={segment.color} stroke="#fff" strokeWidth="2" opacity="0.95" />
+                                                    </g>
+                                                ))}
+
+                                                {/* Center circle with shadow */}
+                                                <circle cx="100" cy="100" r="41" fill="#fff" stroke="#e5eef5" strokeWidth="1.5" />
+                                                <circle cx="100" cy="100" r="40" fill="#fff" stroke="#cbd5e1" strokeWidth="0.5" />
+
+                                                {/* Percentage text */}
+                                                <text x="100" y="95" textAnchor="middle" dominantBaseline="middle" fill="#0b5cff" fontSize="24" fontWeight="700">
+                                                    {Math.round((statusTotal / Math.max(statistics.total, 1)) * 100)}%
+                                                </text>
+                                                <text x="100" y="110" textAnchor="middle" dominantBaseline="middle" fill="#64748b" fontSize="11" fontWeight="500">
+                                                    Processed
+                                                </text>
+                                            </svg>
+                                        ) : (
+                                            <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#777', border: '1px dashed #ccd6dd', borderRadius: '16px' }}>
+                                                No status data yet
                                             </div>
-                                        );
-                                    })}
+                                        )}
+                                    </div>
+                                    <div>
+                                        <div style={{ display: 'grid', gap: '0.8rem' }}>
+                                            {['approved', 'pending', 'rejected'].map((key) => {
+                                                const label = key.charAt(0).toUpperCase() + key.slice(1);
+                                                const value = statistics[key];
+                                                const percentage = statistics.total ? Math.round((value / statistics.total) * 100) : 0;
+                                                const colors = {
+                                                    approved: '#28a745',
+                                                    pending: '#f0ad4e',
+                                                    rejected: '#dc3545',
+                                                };
+                                                return (
+                                                    <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', padding: '0.9rem 1rem', background: '#fff', borderRadius: '12px', border: '1px solid #eef2f6', boxShadow: '0 1px 2px rgba(0,0,0,0.03)', transition: 'all 0.2s ease' }}>
+                                                        <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
+                                                            <span style={{ width: '12px', height: '12px', background: colors[key], borderRadius: '6px', display: 'inline-block', boxShadow: `0 2px 4px ${colors[key]}40` }} />
+                                                            <strong style={{ color: '#1f2937', fontSize: '14px' }}>{label}</strong>
+                                                        </span>
+                                                        <div style={{ textAlign: 'right' }}>
+                                                            <div style={{ color: colors[key], fontSize: '14px', fontWeight: '700' }}>{value}</div>
+                                                            <div style={{ color: '#94a3b8', fontSize: '12px' }}>{percentage}%</div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div style={panelStyle}>
-                    <h3>Municipality of Gumaca Reference Map</h3>
-                    <div style={{ height: '520px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
-                        <MapContainer
-                            center={GUMACA_CENTER}
-                            zoom={12}
-                            style={{ height: '100%', width: '100%' }}
-                            scrollWheelZoom={false}
-                            maxBounds={GUMACA_BOUNDS}
-                            maxBoundsViscosity={1}
-                            minZoom={11}
-                            zoomControl={true}
-                        >
-                            <TileLayer
-                                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                            />
-                            <GumacaBoundaryLayers />
-                            {markerData.map((point, index) => {
-                                const [lat, lng] = point.markerPosition;
-                                const isComplaint = (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint');
-                                const markerColor = isComplaint ? '#7c3aed' : '#dc2626';
-
-                                return (
-                                    <CircleMarker
-                                        key={`request-marker-${point.request_id || index}`}
-                                        center={[lat, lng]}
-                                        radius={8}
-                                        pane="markerPane"
-                                        pathOptions={{
-                                            color: '#ffffff',
-                                            weight: 2,
-                                            fillColor: markerColor,
-                                            fillOpacity: 0.95,
-                                        }}
-                                    >
-                                        <Popup>
-                                            <div style={{ minWidth: '180px', textAlign: 'left' }}>
-                                                <strong>{point.agency_name || point.requester_name || 'Request'}</strong>
-                                                <div style={{ marginTop: '0.25rem', fontSize: '0.85rem', color: '#64748b' }}>
-                                                    {point.request_type_display || point.request_type || 'Standard Request'}
-                                                </div>
-                                                <div style={{ marginTop: '0.25rem' }}>
-                                                    {point.address || point.requester_barangay_display || 'Unknown barangay'}
-                                                </div>
-                                                <div style={{ marginTop: '0.25rem', fontSize: '0.9rem', color: '#475569' }}>
-                                                    Status: {point.status_name || 'Unknown'}
-                                                </div>
-                                            </div>
-                                        </Popup>
-                                    </CircleMarker>
-                                );
-                            })}
-                        </MapContainer>
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', marginTop: '1rem', alignItems: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                            <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#dc2626', border: '2px solid #fff', boxShadow: '0 0 0 1px #dc2626' }} />
-                            <span style={{ color: '#334155', fontWeight: '600' }}>
-                                Requests ({markerData.filter((point) => (point.request_type || '').toLowerCase() !== 'citizen_complaint' && !(point.request_type_display || '').toLowerCase().includes('complaint')).length})
-                            </span>
+                        <div style={panelStyle}>
+                            <h3>Request & Complaint Heatmap</h3>
+                            <div style={{ height: '520px', width: '100%', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e0eef9' }}>
+                                <MapContainer
+                                    center={GUMACA_CENTER}
+                                    zoom={12}
+                                    style={{ height: '100%', width: '100%' }}
+                                    scrollWheelZoom={true}
+                                    maxBounds={GUMACA_BOUNDS}
+                                    maxBoundsViscosity={1}
+                                    minZoom={11}
+                                    zoomControl={true}
+                                >
+                                    <TileLayer
+                                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                                    />
+                                    <HeatmapLayer points={requestHeatmapPoints} />
+                                </MapContainer>
+                            </div>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', marginTop: '1rem', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#22c55e', border: '2px solid #fff', boxShadow: '0 0 0 1px #22c55e' }} />
+                                    <span style={{ color: '#334155', fontWeight: '600' }}>
+                                        Lower activity
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#f97316', border: '2px solid #fff', boxShadow: '0 0 0 1px #f97316' }} />
+                                    <span style={{ color: '#334155', fontWeight: '600' }}>
+                                        Moderate activity
+                                    </span>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#dc2626', border: '2px solid #fff', boxShadow: '0 0 0 1px #dc2626' }} />
+                                    <span style={{ color: '#334155', fontWeight: '600' }}>
+                                        High activity
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                            <span style={{ width: '14px', height: '14px', borderRadius: '50%', background: '#7c3aed', border: '2px solid #fff', boxShadow: '0 0 0 1px #7c3aed' }} />
-                            <span style={{ color: '#334155', fontWeight: '600' }}>
-                                Complaints ({markerData.filter((point) => (point.request_type || '').toLowerCase() === 'citizen_complaint' || (point.request_type_display || '').toLowerCase().includes('complaint')).length})
-                            </span>
+
+                        <div style={panelStyle}>
+                            <h3>Requests by Barangay</h3>
+                            {analytics.length ? (
+                                <ul style={{ marginTop: '1rem', paddingLeft: '1.2rem' }}>
+                                    {analytics.slice(0, 6).map((entry) => (
+                                        <li key={entry.barangay} style={{ marginBottom: '0.75rem' }}>
+                                            <strong>{entry.barangay}</strong>: {entry.count}
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p>No analytics data available yet.</p>
+                            )}
                         </div>
                     </div>
-                </div>
-
-                <div style={panelStyle}>
-                    <h3>Requests by Barangay</h3>
-                    {analytics.length ? (
-                        <ul style={{ marginTop: '1rem', paddingLeft: '1.2rem' }}>
-                            {analytics.slice(0, 6).map((entry) => (
-                                <li key={entry.barangay} style={{ marginBottom: '0.75rem' }}>
-                                    <strong>{entry.barangay}</strong>: {entry.count}
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <p>No analytics data available yet.</p>
-                    )}
-                </div>
-            </div >
                 )}
             </>
         );
@@ -1262,7 +1932,7 @@ export default function AdminDashboard() {
                     </div>
 
                     <div style={{ marginTop: '0.75rem', color: '#6b7280' }}>
-                        Showing 1–10 of {reportTotal} records
+                        Showing 1ΓÇô10 of {reportTotal} records
                     </div>
                 </div>
             </div>
@@ -1309,6 +1979,77 @@ export default function AdminDashboard() {
         }
     };
 
+    const handleAccidentFormChange = (field, value) => {
+        setAccidentReportForm((current) => ({ ...current, [field]: value }));
+        setAccidentUploadStatus('');
+    };
+
+    const handleAccidentUploadSubmit = async () => {
+        setAccidentUploading(true);
+        setAccidentUploadStatus('Saving accident report...');
+
+        try {
+            const payload = {
+                accident_type: accidentReportForm.accident_type,
+                barangay: accidentReportForm.barangay,
+                severity: accidentReportForm.severity,
+                injured_count: accidentReportForm.injured_count,
+                fatality_count: accidentReportForm.fatality_count,
+                date_reported: accidentReportForm.date_reported,
+                description: accidentReportForm.description,
+            };
+
+            const response = await api.post('/analytics/accidents/', payload);
+            setAccidentUploadStatus(response.data?.detail || 'Accident report saved successfully.');
+            setAccidentReportForm((current) => ({ ...current, injured_count: 0, fatality_count: 0, description: '' }));
+            await fetchDashboardData();
+        } catch (err) {
+            const errMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setAccidentUploadStatus(`Failed to save accident report: ${errMsg}`);
+        } finally {
+            setAccidentUploading(false);
+        }
+    };
+
+    const handleDisasterFormChange = (field, value) => {
+        setDisasterReportForm((current) => ({ ...current, [field]: value }));
+        setDisasterUploadStatus('');
+    };
+
+    const handleDisasterUploadSubmit = async () => {
+        setDisasterUploading(true);
+        setDisasterUploadStatus('Saving disaster report...');
+
+        try {
+            const payload = {
+                disaster_type: disasterReportForm.disaster_type,
+                barangay: disasterReportForm.barangay,
+                severity: disasterReportForm.severity,
+                affected_families: disasterReportForm.affected_families,
+                evacuated_persons: disasterReportForm.evacuated_persons,
+                active_advisory: disasterReportForm.active_advisory,
+                date_reported: disasterReportForm.date_reported,
+                description: disasterReportForm.description,
+            };
+
+            const response = await api.post('/analytics/disasters/', payload);
+            setDisasterUploadStatus(response.data?.detail || 'Disaster report saved successfully.');
+            setDisasterReportForm((current) => ({
+                ...current,
+                affected_families: 0,
+                evacuated_persons: 0,
+                active_advisory: false,
+                description: '',
+            }));
+            await fetchDashboardData();
+        } catch (err) {
+            const errMsg = err.response?.data?.detail || err.response?.data || err.message;
+            setDisasterUploadStatus(`Failed to save disaster report: ${errMsg}`);
+        } finally {
+            setDisasterUploading(false);
+        }
+    };
+
     const renderMediaArchiveSection = () => (
         <MediaArchive
             mediaSearch={mediaSearch}
@@ -1336,32 +2077,317 @@ export default function AdminDashboard() {
         />
     );
 
+    const handleFileDownload = async (fileUrl, fileName) => {
+        try {
+            const response = await fetch(fileUrl);
+            if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+            const blob = await response.blob();
+            const blobUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = fileName || 'download';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(blobUrl);
+        } catch (error) {
+            console.error('Download error:', error);
+            alert('Failed to download file. Please try again.');
+        }
+    };
+
+    const renderMediaGallerySection = () => {
+        if (loading) {
+            return <p>Loading media gallery…</p>;
+        }
+
+        if (!attachments.length) {
+            return (
+                <div style={{ padding: '2rem', borderRadius: '16px', background: '#fff', color: '#475569', textAlign: 'center' }}>
+                    <p style={{ margin: 0, fontWeight: 600 }}>No media gallery items found.</p>
+                    <p style={{ margin: '0.5rem 0 0 0', color: '#94a3b8' }}>Uploaded media attachments will appear here.</p>
+                </div>
+            );
+        }
+
+        return (
+            <div style={{ display: 'grid', gap: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', background: '#f8fbff', borderRadius: '16px', border: '1px solid #e8eff9' }}>
+                    <div>
+                        <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#111827' }}>Media Gallery</h2>
+                        <p style={{ margin: '0.35rem 0 0 0', color: '#64748b' }}>Browse recently uploaded media and attachments.</p>
+                    </div>
+                    <span style={{ padding: '0.5rem 0.85rem', borderRadius: '999px', background: '#e0f2fe', color: '#0369a1', fontSize: '0.85rem', fontWeight: 600 }}>
+                        {attachments.length} items
+                    </span>
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '720px', background: '#fff', borderRadius: '16px', overflow: 'hidden', boxShadow: '0 10px 30px rgba(15, 23, 42, 0.04)' }}>
+                    <thead style={{ background: '#f5f7fb' }}>
+                        <tr>
+                            <th style={thStyle}>Attachment ID</th>
+                            <th style={thStyle}>File Name</th>
+                            <th style={thStyle}>Request ID</th>
+                            <th style={thStyle}>Type</th>
+                            <th style={thStyle}>Uploaded</th>
+                            <th style={thStyle}>Download</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {attachments.map((item) => {
+                            const url = buildMediaUrl(item.file_path || item.file_url || item.url || item.path || '');
+                            return (
+                                <tr key={item.attachment_id || item.id} style={{ borderBottom: '1px solid #e9ecef' }}>
+                                    <td style={tdStyle}>{item.attachment_id || item.id}</td>
+                                    <td style={tdStyle}>{item.file_name || item.name || 'Untitled'}</td>
+                                    <td style={tdStyle}>{item.request || item.request_id || '—'}</td>
+                                    <td style={tdStyle}>{item.file_type || item.mime_type || item.type || 'Unknown'}</td>
+                                    <td style={tdStyle}>{item.created_at ? new Date(item.created_at).toLocaleString() : item.uploaded_at ? new Date(item.uploaded_at).toLocaleString() : 'N/A'}</td>
+                                    <td style={tdStyle}>
+                                        {url ? (
+                                            <button
+                                                onClick={() => handleFileDownload(url, item.file_name || item.name || 'download')}
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    gap: '0.35rem',
+                                                    padding: '0.55rem 0.85rem',
+                                                    background: '#2563eb',
+                                                    color: '#ffffff',
+                                                    border: 'none',
+                                                    borderRadius: '999px',
+                                                    fontSize: '0.86rem',
+                                                    fontWeight: 600,
+                                                    textDecoration: 'none',
+                                                    transition: 'background 0.15s ease',
+                                                    cursor: 'pointer',
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.background = '#1d4ed8'}
+                                                onMouseLeave={(e) => e.currentTarget.style.background = '#2563eb'}
+                                            >
+                                                Download
+                                            </button>
+                                        ) : (
+                                            <span style={{ color: '#94a3b8' }}>No file link</span>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+        );
+    };
+
+    const logFilterOptions = [
+        { key: 'all', label: 'All Events' },
+        { key: 'login', label: 'Login' },
+        { key: 'upload', label: 'Upload' },
+        { key: 'approval', label: 'Approval' },
+        { key: 'update', label: 'Update' },
+        { key: 'create', label: 'Create' },
+        { key: 'delete', label: 'Delete' },
+    ];
+
+    const normalizeLogAction = (action = '') => action.toLowerCase();
+
+    const filterLogByType = (log) => {
+        if (logFilter === 'all') return true;
+        const action = normalizeLogAction(log.action || '');
+        switch (logFilter) {
+            case 'login':
+                return action.includes('login') || action.includes('sign in');
+            case 'upload':
+                return action.includes('upload');
+            case 'approval':
+                return action.includes('approve') || action.includes('approval');
+            case 'update':
+                return action.includes('update');
+            case 'create':
+                return action.includes('create');
+            case 'delete':
+                return action.includes('delete');
+            default:
+                return true;
+        }
+    };
+
+    const filteredLogs = logs.filter((log) => {
+        const searchTerm = logSearch.trim().toLowerCase();
+        const searchable = [
+            log.action,
+            log.description,
+            log.user?.username,
+            log.user?.email,
+        ].filter(Boolean).join(' ').toLowerCase();
+
+        return filterLogByType(log) && (!searchTerm || searchable.includes(searchTerm));
+    });
+
+    const logStats = {
+        total: logs.length,
+        login: logs.filter((log) => normalizeLogAction(log.action || '').includes('login')).length,
+        upload: logs.filter((log) => normalizeLogAction(log.action || '').includes('upload')).length,
+        approval: logs.filter((log) => normalizeLogAction(log.action || '').includes('approve') || normalizeLogAction(log.action || '').includes('approval')).length,
+        changes: logs.filter((log) => {
+            const action = normalizeLogAction(log.action || '');
+            return action.includes('update') || action.includes('create') || action.includes('delete');
+        }).length,
+    };
+
+    const getLogBadgeColor = (action = '') => {
+        const normalized = normalizeLogAction(action);
+        if (normalized.includes('login')) return '#0ea5e9';
+        if (normalized.includes('upload')) return '#22c55e';
+        if (normalized.includes('approve') || normalized.includes('approval')) return '#8b5cf6';
+        if (normalized.includes('delete')) return '#ef4444';
+        if (normalized.includes('update')) return '#f59e0b';
+        if (normalized.includes('create')) return '#10b981';
+        return '#64748b';
+    };
+
     const renderLogsSection = () => {
         if (loading) {
             return <p>Loading logs…</p>;
         }
 
+        const statCards = [
+            { label: 'Total Events', value: logStats.total, color: '#6366f1' },
+            { label: 'Login Events', value: logStats.login, color: '#3b82f6' },
+            { label: 'File Uploads', value: logStats.upload, color: '#10b981' },
+            { label: 'Approvals', value: logStats.approval, color: '#f59e0b' },
+            { label: 'Data Changes', value: logStats.changes, color: '#8b5cf6' },
+        ];
+
         return (
-            <div style={{ display: 'grid', gap: '1rem' }}>
-                {logs.length ? (
-                    <ul style={{ listStyle: 'none', paddingLeft: 0, margin: 0 }}>
-                        {logs.map((log) => (
-                            <li key={log.log_id} style={logItemStyle}>
-                                <div>
-                                    <strong>{log.user?.username || 'System'}</strong>
-                                    <span style={{ marginLeft: '0.75rem', color: '#666' }}>
-                                        {new Date(log.created_at).toLocaleString()}
-                                    </span>
-                                </div>
-                                <p style={{ margin: '0.5rem 0 0', color: '#444' }}>
-                                    {log.action} — {log.description || 'No description'}
-                                </p>
-                            </li>
+            <div style={{ display: 'grid', gap: '1.25rem' }}>
+                <div style={{ padding: '0' }}>
+                    <h1 style={{ margin: 0, fontSize: '1.75rem', color: '#0f172a' }}>
+                        Audit Logs
+                    </h1>
+                    <p style={{ margin: '0.4rem 0 0', color: '#9ca3af', fontSize: '0.9rem' }}>
+                        Immutable record of all system and admin activity
+                    </p>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem' }}>
+                    {statCards.map((card) => (
+                        <div
+                            key={card.label}
+                            style={{
+                                background: '#ffffff',
+                                borderRadius: '12px',
+                                border: '1px solid #e5e7eb',
+                                padding: '1.25rem 1rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '0.5rem',
+                            }}
+                        >
+                            <strong style={{ fontSize: '2rem', lineHeight: 1, color: card.color }}>{card.value}</strong>
+                            <span style={{ color: '#6b7280', fontSize: '0.85rem', fontWeight: 500 }}>{card.label}</span>
+                        </div>
+                    ))}
+                </div>
+
+                <div style={{ display: 'grid', gap: '1.25rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: '#ffffff', padding: '1rem', borderRadius: '12px', border: '1px solid #e5e7eb' }}>
+                        <input
+                            type="text"
+                            placeholder="Search logs..."
+                            value={logSearch}
+                            onChange={(e) => setLogSearch(e.target.value)}
+                            style={{
+                                flex: 1,
+                                padding: '0.65rem 0.85rem',
+                                borderRadius: '8px',
+                                border: '1px solid #d1d5db',
+                                outline: 'none',
+                                fontSize: '0.9rem',
+                                color: '#0f172a',
+                                background: '#f9fafb',
+                            }}
+                        />
+                        <span style={{ color: '#6b7280', fontSize: '0.85rem' }}>{filteredLogs.length} events</span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingBottom: '0.5rem' }}>
+                        {logFilterOptions.map((option) => (
+                            <button
+                                key={option.key}
+                                type="button"
+                                onClick={() => setLogFilter(option.key)}
+                                style={{
+                                    padding: '0.5rem 0.8rem',
+                                    borderRadius: '6px',
+                                    border: 'none',
+                                    background: logFilter === option.key ? '#d1d5db' : '#ffffff',
+                                    color: logFilter === option.key ? '#111827' : '#6b7280',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem',
+                                    fontWeight: '500',
+                                    transition: 'all 0.2s ease',
+                                }}
+                            >
+                                {option.label}
+                            </button>
                         ))}
-                    </ul>
-                ) : (
-                    <p>No audit logs available.</p>
-                )}
+                    </div>
+
+                    <div style={{ background: '#ffffff', borderRadius: '12px' }}>
+                        {filteredLogs.length ? (
+                            <ul style={{ listStyle: 'none', padding: '1rem', margin: 0, display: 'grid', gap: '0.75rem' }}>
+                                {filteredLogs.map((log) => {
+                                    const borderColor = getLogBadgeColor(log.action);
+                                    return (
+                                        <li
+                                            key={log.log_id || `${log.action}-${log.created_at}`}
+                                            style={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'auto 1fr auto',
+                                                gap: '1rem',
+                                                padding: '0.875rem 1rem',
+                                                borderRadius: '8px',
+                                                border: '1px solid #e5e7eb',
+                                                background: '#fafafa',
+                                                alignItems: 'center',
+                                                borderLeft: `4px solid ${borderColor}`,
+                                            }}
+                                        >
+                                            <div style={{
+                                                width: '36px',
+                                                height: '36px',
+                                                borderRadius: '8px',
+                                                display: 'grid',
+                                                placeItems: 'center',
+                                                background: borderColor + '15',
+                                                flexShrink: 0,
+                                            }}>
+                                                <ClipboardList size={18} color={borderColor} />
+                                            </div>
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                                                    <span style={{ padding: '0.25rem 0.6rem', borderRadius: '4px', background: borderColor + '22', color: borderColor, fontSize: '0.75rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                                        {log.action || 'Activity'}
+                                                    </span>
+                                                    <span style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: '500' }}>• {log.user?.username || 'System'}</span>
+                                                </div>
+                                                <p style={{ margin: 0, color: '#374151', fontSize: '0.9rem', lineHeight: 1.5 }}>{log.description || 'No description provided.'}</p>
+                                            </div>
+                                            <div style={{ fontSize: '0.8rem', color: '#9ca3af', whiteSpace: 'nowrap', flexShrink: 0, textAlign: 'right' }}>
+                                                <div>{new Date(log.created_at).toLocaleDateString()}</div>
+                                                <div>{new Date(log.created_at).toLocaleTimeString()}</div>
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        ) : (
+                            <div style={{ padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
+                                <p style={{ margin: 0, fontSize: '0.95rem' }}>No logs match the current search or filter.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
         );
     };
@@ -1430,77 +2456,105 @@ export default function AdminDashboard() {
                         </h3>
                         {monthlyOverview.length ? (
                             <div style={{ overflowX: 'auto' }}>
-                                <svg viewBox="0 0 600 280" style={{ width: '100%', height: 'auto', minHeight: '280px' }}>
+                                <svg viewBox="0 0 620 300" style={{ width: '100%', height: 'auto', minHeight: '300px' }}>
                                     <defs>
                                         <linearGradient id="approved-gradient" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor="#28a745" stopOpacity="0.2" />
-                                            <stop offset="100%" stopColor="#28a745" stopOpacity="0" />
+                                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                                            <stop offset="100%" stopColor="#10b981" stopOpacity="0.02" />
                                         </linearGradient>
                                         <linearGradient id="pending-gradient" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stopColor="#f0ad4e" stopOpacity="0.2" />
-                                            <stop offset="100%" stopColor="#f0ad4e" stopOpacity="0" />
+                                            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.25" />
+                                            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.02" />
                                         </linearGradient>
+                                        <filter id="lineDropShadow" x="-50%" y="-50%" width="200%" height="200%">
+                                            <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" />
+                                        </filter>
                                     </defs>
-                                    {/* Grid */}
-                                    <path d="M60 44 L60 236" stroke="#e5e7eb" strokeWidth="1" />
-                                    <path d="M60 236 L580 236" stroke="#e5e7eb" strokeWidth="1" />
+                                    {/* Horizontal grid lines */}
+                                    {[0, 1, 2, 3, 4].map((i) => (
+                                        <path key={`grid-${i}`} d={`M60 ${60 + (i * 45)} L600 ${60 + (i * 45)}`} stroke="#f0f1f3" strokeWidth="1" />
+                                    ))}
+                                    {/* Y-axis */}
+                                    <path d="M60 45 L60 245" stroke="#cbd5e1" strokeWidth="1.5" />
+                                    {/* X-axis */}
+                                    <path d="M60 245 L600 245" stroke="#cbd5e1" strokeWidth="1.5" />
+
                                     {/* Month labels */}
                                     {monthlyOverview.map((item, index) => {
-                                        const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                                        const monthNum = parseInt(item.month.slice(5), 10) - 1;
+                                        const monthLabel = monthNames[monthNum] || item.month.slice(5);
+                                        const x = 60 + (540 / Math.max(monthlyOverview.length - 1, 1)) * index;
                                         return (
                                             <g key={item.month}>
-                                                <text x={x} y={256} textAnchor="middle" fontSize="11" fill="#6b7280">
-                                                    {item.month.slice(5)}
+                                                <line x1={x} y1="245" x2={x} y2="250" stroke="#cbd5e1" strokeWidth="1" />
+                                                <text x={x} y={268} textAnchor="middle" fontSize="12" fill="#64748b" fontWeight="500">
+                                                    {monthLabel}
                                                 </text>
                                             </g>
                                         );
                                     })}
-                                    {/* Approved line */}
+
+                                    {/* Approved fill area and line */}
                                     {monthlyOverview.length > 0 && (() => {
                                         const values = monthlyOverview.map((entry) => entry.approved || 0);
-                                        const maxValue = Math.max(...values, 1);
+                                        const maxValue = Math.max(...values, ...monthlyOverview.map((item) => item.pending || 0), 1);
+                                        const pathData = values.map((value, index) => {
+                                            const x = 60 + (540 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                            const y = 245 - (190 * value) / maxValue;
+                                            return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+                                        }).join(' ');
                                         return (
-                                            <g key="approved" fill="none" stroke="#28a745" strokeWidth="3">
-                                                <path d={values.map((value, index) => {
-                                                    const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                                    const y = 236 - (180 * value) / maxValue;
-                                                    return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
-                                                }).join(' ')} />
+                                            <g key="approved-area">
+                                                <path d={`${pathData} L600 245 L60 245 Z`} fill="url(#approved-gradient)" />
+                                                <path d={pathData} fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" filter="url(#lineDropShadow)" />
                                             </g>
                                         );
                                     })()}
-                                    {/* Pending line */}
+
+                                    {/* Pending fill area and line */}
                                     {monthlyOverview.length > 0 && (() => {
                                         const values = monthlyOverview.map((entry) => entry.pending || 0);
-                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), 1);
+                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), ...values, 1);
+                                        const pathData = values.map((value, index) => {
+                                            const x = 60 + (540 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                            const y = 245 - (190 * value) / maxValue;
+                                            return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
+                                        }).join(' ');
                                         return (
-                                            <g key="pending" fill="none" stroke="#f0ad4e" strokeWidth="3">
-                                                <path d={values.map((value, index) => {
-                                                    const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                                    const y = 236 - (180 * value) / maxValue;
-                                                    return `${index === 0 ? 'M' : 'L'} ${x} ${y}`;
-                                                }).join(' ')} />
+                                            <g key="pending-area">
+                                                <path d={`${pathData} L600 245 L60 245 Z`} fill="url(#pending-gradient)" />
+                                                <path d={pathData} fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" filter="url(#lineDropShadow)" />
                                             </g>
                                         );
                                     })()}
-                                    {/* Data points */}
+
+                                    {/* Data points with value labels */}
                                     {['approved', 'pending'].map((key) => {
-                                        const color = key === 'approved' ? '#28a745' : '#f0ad4e';
+                                        const color = key === 'approved' ? '#10b981' : '#f59e0b';
+                                        const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), ...monthlyOverview.map((item) => item.pending || 0), 1);
                                         return monthlyOverview.map((entry, index) => {
                                             const value = entry[key] || 0;
-                                            const x = 60 + (520 / Math.max(monthlyOverview.length - 1, 1)) * index;
-                                            const maxValue = Math.max(...monthlyOverview.map((item) => item.approved || 0), 1);
-                                            const y = 236 - (180 * value) / maxValue;
-                                            return <circle key={`${key}-${entry.month}`} cx={x} cy={y} r="4" fill={color} stroke="#fff" strokeWidth="2" />;
+                                            const x = 60 + (540 / Math.max(monthlyOverview.length - 1, 1)) * index;
+                                            const y = 245 - (190 * value) / maxValue;
+                                            return (
+                                                <g key={`${key}-${entry.month}`}>
+                                                    <circle cx={x} cy={y} r="5" fill={color} stroke="#fff" strokeWidth="2.5" />
+                                                    <text x={x} y={y - 15} textAnchor="middle" fontSize="11" fontWeight="600" fill={color}>
+                                                        {value}
+                                                    </text>
+                                                </g>
+                                            );
                                         });
                                     })}
-                                    {/* Legend */}
-                                    <g transform="translate(80, 10)">
-                                        <rect x="-5" y="-5" width="190" height="30" rx="6" fill="#fff" stroke="#e5e7eb" strokeWidth="1" />
-                                        <rect x="0" y="0" width="12" height="12" rx="2" fill="#28a745" />
-                                        <text x="18" y="9" fontSize="11" fill="#374151">Approved</text>
-                                        <rect x="110" y="0" width="12" height="12" rx="2" fill="#f0ad4e" />
-                                        <text x="128" y="9" fontSize="11" fill="#374151">Pending</text>
+
+                                    {/* Enhanced Legend */}
+                                    <g transform="translate(65, 12)">
+                                        <rect x="-8" y="-8" width="220" height="38" rx="8" fill="#fff" stroke="#e2e8f0" strokeWidth="1.5" />
+                                        <circle cx="4" cy="8" r="4" fill="#10b981" />
+                                        <text x="16" y="12" fontSize="12" fill="#1f2937" fontWeight="600">Approved</text>
+                                        <circle cx="130" cy="8" r="4" fill="#f59e0b" />
+                                        <text x="142" y="12" fontSize="12" fill="#1f2937" fontWeight="600">Pending</text>
                                     </g>
                                 </svg>
                             </div>
@@ -1516,16 +2570,60 @@ export default function AdminDashboard() {
                         </h3>
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                             {statusTotal ? (
-                                <div style={{ width: '100%', maxWidth: '220px', margin: '0 auto' }}>
+                                <div style={{ width: '100%', maxWidth: '240px', margin: '0 auto' }}>
                                     <svg viewBox="0 0 200 200" style={{ width: '100%', height: 'auto' }}>
+                                        <defs>
+                                            <filter id="pieShadow" x="-50%" y="-50%" width="200%" height="200%">
+                                                <feGaussianBlur in="SourceGraphic" stdDeviation="2" />
+                                                <feOffset dx="0" dy="1" result="offsetblur" />
+                                                <feComponentTransfer>
+                                                    <feFuncA type="linear" slope="0.25" />
+                                                </feComponentTransfer>
+                                                <feMerge>
+                                                    <feMergeNode />
+                                                    <feMergeNode in="SourceGraphic" />
+                                                </feMerge>
+                                            </filter>
+                                            <linearGradient id="approved-pie-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stopColor="#10b981" />
+                                                <stop offset="100%" stopColor="#059669" />
+                                            </linearGradient>
+                                            <linearGradient id="pending-pie-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stopColor="#f59e0b" />
+                                                <stop offset="100%" stopColor="#d97706" />
+                                            </linearGradient>
+                                            <linearGradient id="rejected-pie-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stopColor="#ef4444" />
+                                                <stop offset="100%" stopColor="#dc2626" />
+                                            </linearGradient>
+                                        </defs>
+
+                                        {/* Pie segments with enhanced styling */}
                                         {pieSegments.map((segment) => (
-                                            <path key={segment.key} d={segment.path} fill={segment.color} />
+                                            <g key={segment.key} filter="url(#pieShadow)">
+                                                <path d={segment.path} fill={segment.color} opacity="0.15" />
+                                                <path
+                                                    d={segment.path}
+                                                    fill={(() => {
+                                                        if (segment.key === 'approved') return 'url(#approved-pie-grad)';
+                                                        if (segment.key === 'pending') return 'url(#pending-pie-grad)';
+                                                        if (segment.key === 'rejected') return 'url(#rejected-pie-grad)';
+                                                        return segment.color;
+                                                    })()}
+                                                    stroke="#fff"
+                                                    strokeWidth="2.5"
+                                                />
+                                            </g>
                                         ))}
-                                        <circle cx="100" cy="100" r="50" fill="#fff" />
-                                        <text x="100" y="95" textAnchor="middle" dominantBaseline="middle" fill="#1f2937" fontSize="22" fontWeight="700">
+
+                                        {/* Center circle with improved styling */}
+                                        <circle cx="100" cy="100" r="53" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+                                        <circle cx="100" cy="100" r="51" fill="#fafbfc" />
+
+                                        <text x="100" y="98" textAnchor="middle" dominantBaseline="middle" fill="#1f2937" fontSize="24" fontWeight="800">
                                             100%
                                         </text>
-                                        <text x="100" y="115" textAnchor="middle" fill="#6b7280" fontSize="10">
+                                        <text x="100" y="116" textAnchor="middle" fill="#64748b" fontSize="12" fontWeight="500">
                                             Complete
                                         </text>
                                     </svg>
@@ -1535,26 +2633,31 @@ export default function AdminDashboard() {
                                     No status data yet
                                 </div>
                             )}
-                            {/* Legend */}
-                            <div style={{ marginTop: '1.5rem', width: '100%', display: 'grid', gap: '0.8rem' }}>
+                            {/* Enhanced Legend */}
+                            <div style={{ marginTop: '2rem', width: '100%', display: 'grid', gap: '1rem' }}>
                                 {[
-                                    { key: 'approved', label: 'Approved', color: '#28a745' },
-                                    { key: 'pending', label: 'Pending', color: '#f0ad4e' },
-                                    { key: 'rejected', label: 'Rejected', color: '#dc3545' },
+                                    { key: 'approved', label: 'Approved', color: '#10b981' },
+                                    { key: 'pending', label: 'Pending', color: '#f59e0b' },
+                                    { key: 'rejected', label: 'Rejected', color: '#ef4444' },
                                 ].map((item) => {
                                     const value = statistics[item.key];
                                     const percentage = statistics.total ? Math.round((value / statistics.total) * 100) : 0;
                                     return (
-                                        <div key={item.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                                <div style={{ width: '10px', height: '10px', background: item.color, borderRadius: '2px' }} />
-                                                <span style={{ fontSize: '0.9rem', color: '#374151', fontWeight: '500' }}>
+                                        <div key={item.key} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'center', padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                                                <div style={{ width: '12px', height: '12px', background: item.color, borderRadius: '4px', boxShadow: `0 2px 4px ${item.color}40` }} />
+                                                <span style={{ fontSize: '0.9rem', color: '#374151', fontWeight: '600' }}>
                                                     {item.label}
                                                 </span>
                                             </div>
-                                            <span style={{ fontSize: '0.9rem', fontWeight: '700', color: item.color }}>
-                                                {percentage}%
-                                            </span>
+                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                                <span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: '500' }}>
+                                                    {value}
+                                                </span>
+                                                <span style={{ fontSize: '0.95rem', fontWeight: '700', color: item.color }}>
+                                                    {percentage}%
+                                                </span>
+                                            </div>
                                         </div>
                                     );
                                 })}
@@ -1623,158 +2726,6 @@ export default function AdminDashboard() {
         );
     };
 
-    const buttonStyle = {
-        padding: '0.9rem 1.2rem',
-        cursor: 'pointer',
-        borderRadius: '8px',
-        border: '1px solid #0563c1',
-        backgroundColor: '#0563c1',
-        color: '#fff',
-        fontWeight: '600',
-    };
-
-    const cardStyle = {
-        textAlign: 'left',
-        padding: '1.3rem',
-        borderRadius: '16px',
-        border: '1px solid #e0e0e0',
-        backgroundColor: '#fff',
-        cursor: 'pointer',
-        minHeight: '150px',
-        transition: 'border-color 0.2s ease, background 0.2s ease',
-    };
-
-    const sidebarStyle = {
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        backgroundColor: '#1b2740',
-        color: '#f8fafc',
-        borderRadius: '18px 0 0 18px',
-        padding: '1.5rem',
-        height: 'calc(100vh - 1rem)',
-        position: 'sticky',
-        top: '0.5rem',
-        alignSelf: 'stretch',
-    };
-
-    const sidebarBrandStyle = {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '1rem',
-        marginBottom: '2rem',
-    };
-
-    const logoMarkStyle = {
-        width: '46px',
-        height: '46px',
-        borderRadius: '14px',
-        backgroundColor: '#0563c1',
-        display: 'grid',
-        placeItems: 'center',
-        fontSize: '1.4rem',
-        boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
-    };
-
-    const logoTitleStyle = {
-        fontSize: '1rem',
-        fontWeight: '700',
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-    };
-
-    const logoSubtitleStyle = {
-        fontSize: '0.8rem',
-        color: '#cfd8e8',
-        marginTop: '0.2rem',
-    };
-
-    const sidebarNavStyle = {
-        display: 'grid',
-        gap: '0.75rem',
-    };
-
-    const sidebarNavItemStyle = {
-        width: '100%',
-        textAlign: 'left',
-        padding: '0.95rem 1rem',
-        borderRadius: '14px',
-        border: '1px solid transparent',
-        background: 'transparent',
-        color: '#f8fafc',
-        cursor: 'pointer',
-        fontSize: '1rem',
-        fontWeight: '600',
-        transition: 'background 0.2s ease, border-color 0.2s ease',
-    };
-
-    const sidebarNavItemActiveStyle = {
-        background: '#24355b',
-        borderColor: '#0563c1',
-    };
-
-    const sidebarLogoutButtonStyle = {
-        width: '100%',
-        padding: '0.95rem 1rem',
-        borderRadius: '14px',
-        border: '1px solid #4f627c',
-        background: '#16243d',
-        color: '#f8fafc',
-        cursor: 'pointer',
-        fontSize: '1rem',
-        fontWeight: '600',
-        marginTop: 'auto',
-        transition: 'background 0.2s ease, border-color 0.2s ease',
-    };
-
-    const statCardStyle = {
-        background: '#f8fbff',
-        borderRadius: '14px',
-        padding: '1.2rem 1.5rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        border: '1px solid #e8eff9',
-        minHeight: '100px',
-    };
-
-    const panelStyle = {
-        backgroundColor: '#f9fbff',
-        borderRadius: '14px',
-        padding: '1.5rem',
-        border: '1px solid #e3ebfb',
-    };
-
-    const thStyle = {
-        padding: '0.9rem',
-        textAlign: 'left',
-        color: '#333',
-        fontWeight: '600',
-    };
-
-    const tdStyle = {
-        padding: '0.9rem',
-        verticalAlign: 'top',
-        color: '#444',
-    };
-
-    const actionButtonStyle = {
-        padding: '0.45rem 0.8rem',
-        border: 'none',
-        borderRadius: '8px',
-        background: '#0563c1',
-        color: '#fff',
-        cursor: 'pointer',
-        marginRight: '0.5rem',
-    };
-
-    const logItemStyle = {
-        border: '1px solid #e6ecf7',
-        borderRadius: '12px',
-        padding: '1rem',
-        backgroundColor: '#fff',
-    };
-
     const renderAnnouncementsSection = () => <AdminAnnouncement />;
 
     const sectionContent = {
@@ -1792,13 +2743,14 @@ export default function AdminDashboard() {
             style={{
                 padding: 0,
                 width: '100%',
-                minHeight: '100vh',
+                height: '100vh',
                 boxSizing: 'border-box',
                 background: '#0b1020',
+                overflow: 'hidden',
             }}
         >
             {error && (
-                <div style={{ marginTop: '1rem', color: '#b00020' }}>
+                <div style={{ margin: '1rem', color: '#b00020' }}>
                     {error}
                 </div>
             )}
@@ -1809,39 +2761,58 @@ export default function AdminDashboard() {
                     gridTemplateColumns: '280px minmax(0, 1fr)',
                     gap: 0,
                     width: '100%',
-                    alignItems: 'flex-start',
+                    alignItems: 'stretch',
+                    height: '100%',
                 }}
             >
                 {/* SIDEBAR */}
                 <aside style={sidebarStyle}>
-                    <div>
+                    <div style={{ flex: 1 }}>
                         <div style={sidebarBrandStyle}>
-                            <div style={logoMarkStyle}>📁</div>
+                            <img
+                                src="/gpio-logo.svg"
+                                alt="GPIO Logo"
+                                style={{
+                                    width: '60px',
+                                    height: '60px',
+                                    borderRadius: '50%',
+                                    objectFit: 'contain'
+                                }}
+                            />
 
                             <div>
                                 <div style={logoTitleStyle}>
-                                    ARCHIVE PIO
+                                    GUMACA PIO
                                 </div>
 
                                 <div style={logoSubtitleStyle}>
-                                    Admin Dashboard
+                                    Admin Portal
                                 </div>
                             </div>
                         </div>
 
-                        <nav style={sidebarNavStyle}>
+                        <div style={sidebarSectionHeaderStyle}>
+                            <div>
+                                <div style={{ color: '#94a3b8', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.11em' }}>
+                                    Navigation
+                                </div>
+                                <div style={{ color: '#f8fafc', fontSize: '1.05rem', fontWeight: 700 }}>Admin Menu</div>
+                            </div>
+                        </div>
+                        <nav style={sidebarNavPanelStyle}>
                             {sectionCards.map((card) => (
                                 <button
                                     key={card.key}
                                     onClick={() => setActiveSection(card.key)}
                                     style={{
                                         ...sidebarNavItemStyle,
-                                        ...(activeSection === card.key
-                                            ? sidebarNavItemActiveStyle
-                                            : {}),
+                                        ...(activeSection === card.key ? sidebarNavItemActiveStyle : {}),
                                     }}
                                 >
-                                    <span>{card.title}</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+                                        {card.icon && <card.icon size={18} />}
+                                        <span>{card.title}</span>
+                                    </div>
                                 </button>
                             ))}
                         </nav>
@@ -1860,11 +2831,15 @@ export default function AdminDashboard() {
                     style={{
                         width: '100%',
                         minWidth: 0,
+                        height: '100%',
                         padding: '1.75rem',
-                        background: '#ffffff',
+                        boxSizing: 'border-box',
+                        background: '#eff6ff',
                         borderRadius: '0 18px 18px 0',
-                        boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
-                        overflowX: 'auto',
+                        boxShadow: '0 0 0 transparent',
+                        borderLeft: '1px solid rgba(15, 23, 42, 0.12)',
+                        overflowY: 'auto',
+                        overflowX: 'hidden',
                     }}
                 >
                     {sectionContent[activeSection] && sectionContent[activeSection]()}
@@ -1879,17 +2854,94 @@ export default function AdminDashboard() {
                 />
             )}
 
+            {showNotificationPopup && latestNotification && !notificationPopupDismissed && (
+                <div style={{
+                    position: 'fixed',
+                    bottom: '1.5rem',
+                    right: '1.5rem',
+                    zIndex: 9999,
+                    width: '320px',
+                    maxWidth: 'calc(100% - 3rem)',
+                    boxShadow: '0 24px 50px rgba(15, 23, 42, 0.18)',
+                    borderRadius: '20px',
+                    background: '#ffffff',
+                    border: '1px solid rgba(148, 163, 184, 0.18)',
+                    overflow: 'hidden',
+                }}>
+                    <div style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '1rem 1rem 0.75rem',
+                        borderBottom: '1px solid #e2e8f0',
+                    }}>
+                        <div>
+                            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+                                New Request Notification
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: '#475569' }}>
+                                {unreadNotifications} unread{unreadNotifications !== 1 ? 's' : ''}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowNotificationPopup(false);
+                                setNotificationPopupDismissed(true);
+                            }}
+                            style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#334155',
+                                fontSize: '1.1rem',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                            }}
+                        >
+                            ×
+                        </button>
+                    </div>
+                    <div style={{ padding: '1rem' }}>
+                        <p style={{ margin: 0, color: '#334155', fontSize: '0.95rem', lineHeight: 1.6 }}>
+                            {latestNotification.message || 'A new request has been submitted and is awaiting review.'}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowNotificationPopup(false);
+                                setNotificationPopupDismissed(true);
+                                setActiveSection('manage');
+                            }}
+                            style={{
+                                marginTop: '1rem',
+                                width: '100%',
+                                padding: '0.85rem 1rem',
+                                borderRadius: '12px',
+                                border: 'none',
+                                background: '#4338ca',
+                                color: '#ffffff',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                            }}
+                        >
+                            Review Requests
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {approvalModal.show && (
                 <div
                     style={{
                         position: 'fixed',
                         inset: 0,
-                        background: 'rgba(15,23,42,0.18)',
+                        background: 'rgba(15,23,42,0.4)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         zIndex: 10000,
                         padding: 'clamp(0.75rem, 3vw, 1.5rem)',
+                        backdropFilter: 'blur(4px)',
                     }}
                 >
                     <div
@@ -1897,65 +2949,91 @@ export default function AdminDashboard() {
                             width: 'min(500px, calc(100vw - 1.5rem))',
                             maxHeight: 'calc(100vh - 1.5rem)',
                             overflowY: 'auto',
-                            background: 'rgba(255,255,255,0.2)',
-                            backdropFilter: 'blur(10px)',
-                            WebkitBackdropFilter: 'blur(10px)',
-                            border: '1px solid rgba(255,255,255,0.3)',
-                            borderRadius: '12px',
-                            padding: 'clamp(1rem, 4vw, 1.5rem)',
-                            boxShadow: '0 24px 70px rgba(15,23,42,0.28)',
+                            background: '#ffffff',
+                            borderRadius: '18px',
+                            padding: 'clamp(1.5rem, 4vw, 2rem)',
+                            boxShadow: '0 20px 60px rgba(15,23,42,0.15)',
                             color: '#0f172a',
                         }}
                     >
-                        <h2
-                            style={{
-                                margin: 0,
-                                marginBottom: '1rem',
-                            }}
-                        >
-                            {approvalModal.type === 'approve'
-                                ? 'Approve Request'
-                                : 'Reject Request'}
-                        </h2>
-
-                        <div style={{ marginBottom: '1.5rem' }}>
-                            <label
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                            <div
                                 style={{
-                                    display: 'block',
-                                    marginBottom: '0.5rem',
-                                    fontWeight: '600',
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '12px',
+                                    background: approvalModal.type === 'approve' ? '#dcfce7' : '#fee2e2',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '1.5rem',
                                 }}
                             >
-                                Remarks (optional):
-                            </label>
-
-                            <textarea
-                                value={approvalRemarks}
-                                onChange={(e) =>
-                                    setApprovalRemarks(e.target.value)
-                                }
-                                placeholder="Add remarks..."
+                                {approvalModal.type === 'approve' ? '✓' : '✕'}
+                            </div>
+                            <h2
                                 style={{
-                                    width: '100%',
-                                    minHeight: '100px',
-                                    padding: '0.75rem',
-                                    borderRadius: '8px',
-                                    border: '1px solid rgba(255,255,255,0.55)',
-                                    background: 'rgba(255,255,255,0.88)',
-                                    color: '#0f172a',
-                                    fontFamily: 'inherit',
-                                    fontSize: '14px',
-                                    boxSizing: 'border-box',
+                                    margin: 0,
+                                    fontSize: '1.4rem',
+                                    fontWeight: '700',
+                                    color: '#1e293b',
                                 }}
-                            />
+                            >
+                                {approvalModal.type === 'approve'
+                                    ? 'Approve Request'
+                                    : 'Reject Request'}
+                            </h2>
                         </div>
 
+                        {approvalModal.type === 'reject' && (
+                            <div style={{ marginBottom: '1.8rem' }}>
+                                <label
+                                    style={{
+                                        display: 'block',
+                                        marginBottom: '0.8rem',
+                                        fontWeight: '600',
+                                        color: '#1e293b',
+                                        fontSize: '0.95rem',
+                                    }}
+                                >
+                                    Rejection Reason (optional)
+                                </label>
+
+                                <textarea
+                                    value={approvalRemarks}
+                                    onChange={(e) => setApprovalRemarks(e.target.value)}
+                                    placeholder="Add rejection reason..."
+                                    style={{
+                                        width: '100%',
+                                        minHeight: '110px',
+                                        padding: '0.95rem 1rem',
+                                        borderRadius: '10px',
+                                        border: '1.5px solid #e5efff',
+                                        background: '#f8fbff',
+                                        color: '#0f172a',
+                                        fontFamily: 'inherit',
+                                        fontSize: '0.9rem',
+                                        boxSizing: 'border-box',
+                                        transition: 'all 0.2s ease',
+                                        outline: 'none',
+                                    }}
+                                    onFocus={(e) => {
+                                        e.target.style.borderColor = '#0563c1';
+                                        e.target.style.boxShadow = '0 0 0 3px rgba(5, 99, 193, 0.1)';
+                                    }}
+                                    onBlur={(e) => {
+                                        e.target.style.borderColor = '#e5efff';
+                                        e.target.style.boxShadow = 'none';
+                                    }}
+                                />
+                            </div>
+                        )}
                         <div
                             style={{
                                 display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '1rem',
+                                gap: '0.8rem',
                                 justifyContent: 'flex-end',
+                                paddingTop: '0.5rem',
                             }}
                         >
                             <button
@@ -1967,10 +3045,23 @@ export default function AdminDashboard() {
                                     })
                                 }
                                 style={{
-                                    ...buttonStyle,
-                                    backgroundColor: '#ccc',
-                                    color: '#000',
-                                    border: '1px solid #999',
+                                    padding: '0.75rem 1.4rem',
+                                    backgroundColor: '#f1f5f9',
+                                    color: '#475569',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: '10px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.95rem',
+                                    fontWeight: '600',
+                                    transition: 'all 0.2s ease',
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.target.style.backgroundColor = '#e2e8f0';
+                                    e.target.style.borderColor = '#94a3b8';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.target.style.backgroundColor = '#f1f5f9';
+                                    e.target.style.borderColor = '#cbd5e1';
                                 }}
                             >
                                 Cancel
@@ -1979,16 +3070,38 @@ export default function AdminDashboard() {
                             <button
                                 onClick={handleSubmitApproval}
                                 style={{
-                                    ...buttonStyle,
+                                    padding: '0.75rem 1.6rem',
                                     backgroundColor:
                                         approvalModal.type === 'approve'
-                                            ? '#28a745'
+                                            ? '#10b981'
                                             : '#e54b4b',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    borderRadius: '10px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.95rem',
+                                    fontWeight: '600',
+                                    transition: 'all 0.2s ease',
+                                    boxShadow: approvalModal.type === 'approve'
+                                        ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                                        : '0 4px 12px rgba(229, 75, 75, 0.25)',
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.target.style.transform = 'translateY(-2px)';
+                                    e.target.style.boxShadow = approvalModal.type === 'approve'
+                                        ? '0 8px 20px rgba(16, 185, 129, 0.35)'
+                                        : '0 8px 20px rgba(229, 75, 75, 0.35)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.target.style.transform = 'translateY(0)';
+                                    e.target.style.boxShadow = approvalModal.type === 'approve'
+                                        ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                                        : '0 4px 12px rgba(229, 75, 75, 0.25)';
                                 }}
                             >
                                 {approvalModal.type === 'approve'
-                                    ? 'Approve'
-                                    : 'Reject'}
+                                    ? '✓ Approve'
+                                    : '✕ Reject'}
                             </button>
                         </div>
                     </div>

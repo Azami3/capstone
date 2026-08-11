@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
+import { ChevronRight } from "lucide-react";
 import api from '../services/api';
-import PageHeader from './PageHeader';
-import header_announcements from '../assets/headerbgg.png';
+import Footer from './Footer';
 import "./Announcement.css";
 
 /* ─────────────── Category Mapping ─────────────── */
@@ -213,6 +213,9 @@ function AnnouncementModal({ item, onClose }) {
                         <span>{item.date}</span>
                         <span>•</span>
                         <span>{item.source}</span>
+                        {item.pinUntil && (
+                            <><span>•</span><span>Expires {item.pinUntil}</span></>
+                        )}
                     </div>
                     <h2 className="ann-modal-title">{item.title}</h2>
                 </div>
@@ -269,6 +272,7 @@ export default function Announcements() {
                     source: a.department || "Office of the Mayor",
                     image: a.attachments?.length ? a.attachments[0].url : null,
                     pinned: !!a.pinned,
+                    pinUntil: a.pin_until ? new Date(a.pin_until).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : null,
                 }));
 
                 setAnnouncements(formatted);
@@ -315,11 +319,20 @@ export default function Announcements() {
     return (
         <div className="ann-page">
             {/* Page Header */}
-            <PageHeader
-                title="ANNOUNCEMENTS"
-                subtitle="Official news, advisories, and notices from the Public Information Office"
-                backgroundImage={header_announcements}
-            />
+            <section className="contact-hero ann-contact-hero">
+                <div className="hero-content">
+                    <div className="hero-badge">
+                        <ChevronRight size={10} />
+                        Announcements
+                    </div>
+                    <h1 className="hero-title">
+                        Official <span>Announcements</span>
+                    </h1>
+                    <p className="hero-subtitle">
+                        Latest news, advisories, and notices from the Public Information Office.
+                    </p>
+                </div>
+            </section>
 
             {/* Toolbar */}
             <div className="ann-toolbar">
@@ -367,6 +380,9 @@ export default function Announcements() {
                                         <span>{item.date}</span>
                                         <span>•</span>
                                         <span>{item.source}</span>
+                                        {item.pinUntil && (
+                                            <><span>•</span><span>Expires {item.pinUntil}</span></>
+                                        )}
                                     </div>
                                     <h3 className="ann-card-title">{item.title}</h3>
                                     <p className="ann-card-body">{item.summary}</p>
@@ -431,6 +447,7 @@ export default function Announcements() {
             {selected && (
                 <AnnouncementModal item={selected} onClose={() => setSelected(null)} />
             )}
+            <Footer />
         </div>
     );
 }
